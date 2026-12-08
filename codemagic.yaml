@@ -78,7 +78,7 @@ workflows:
     environment:
       java: 17
       android_signing:
-        - friki_keystore
+        - Josexo
     scripts:
       - name: Dar permiso a gradlew
         script: chmod +x ./gradlew
