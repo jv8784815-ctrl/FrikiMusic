@@ -1,6 +1,5 @@
 workflows:
 
-  # 1) Compilación rápida: genera un APK para instalar en el móvil (sin el motor Rust).
   android-debug:
     name: FrikiMusic APK (rápido)
     instance_type: mac_mini_m2
@@ -22,7 +21,6 @@ workflows:
           success: true
           failure: true
 
-  # 2) Compilación con el motor "Alta calidad" (Rust). Tarda más: instala Rust y cargo-ndk.
   android-debug-rust:
     name: FrikiMusic APK (con motor Rust)
     instance_type: mac_mini_m2
@@ -44,6 +42,17 @@ workflows:
           rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
           cargo install cargo-ndk
           echo "PATH=$HOME/.cargo/bin:$PATH" >> $CM_ENV
+      - name: Compilar motor Rust (diagnostico)
+        script: |
+          source "$HOME/.cargo/env"
+          rustc --version
+          cargo --version
+          cargo ndk --version
+          echo "NDK: $ANDROID_NDK_HOME"
+          ls "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt"
+          rustup target list --installed
+          cd frikiaudio
+          cargo ndk -t arm64-v8a -t armeabi-v7a -o ../app/build/rustJniLibs build --release
       - name: Compilar APK con motor Rust
         script: ./gradlew assembleDebug -PFRIKI_RUST_REQUIRED=true --no-daemon
     artifacts:
