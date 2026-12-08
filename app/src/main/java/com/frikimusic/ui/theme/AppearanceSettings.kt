@@ -192,8 +192,6 @@ class AppearanceSettings private constructor(context: Context) {
     )
         private set
 
-        private set
-
     var miniPlayerStyle by mutableStateOf(
         runCatching {
             MiniPlayerStyle.valueOf(preferences.getString(KEY_MINI_PLAYER_STYLE, MiniPlayerStyle.LIQUID_GLASS.name)!!)
