@@ -1,0 +1,42 @@
+package com.frikimusic.ui.viewmodel
+
+import androidx.lifecycle.ViewModel
+import com.frikimusic.data.repository.AudioQuality
+import com.frikimusic.data.repository.PlayerAudioSettingsRepository
+import com.frikimusic.data.repository.PlayerEngine
+import com.frikimusic.player.rust.RustAudioNative
+import com.frikimusic.data.repository.StreamEngine
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+
+@HiltViewModel
+class PlayerAudioSettingsViewModel @Inject constructor(
+    private val settings: PlayerAudioSettingsRepository,
+) : ViewModel() {
+
+    val crossfadeEnabled = settings.crossfadeEnabled
+    val crossfadeSeconds = settings.crossfadeSeconds
+    val audioQuality = settings.audioQuality
+    val streamEngine = settings.streamEngine
+    val playerEngine = settings.playerEngine
+
+    /** false si la librería nativa del motor Rust no viene en esta compilación. */
+    val highQualityAvailable: Boolean = RustAudioNative.isAvailable
+    val highQualityError: String? = RustAudioNative.loadError
+    val skipSilenceEnabled = settings.skipSilenceEnabled
+    val normalizeVolumeEnabled = settings.normalizeVolumeEnabled
+    val autoDownloadOnLikeEnabled = settings.autoDownloadOnLikeEnabled
+
+    fun setCrossfadeEnabled(value: Boolean) = settings.setCrossfadeEnabled(value)
+    fun setCrossfadeSeconds(value: Int) = settings.setCrossfadeSeconds(value)
+    fun setAudioQuality(value: AudioQuality) = settings.setAudioQuality(value)
+    fun setStreamEngine(value: StreamEngine) = settings.setStreamEngine(value)
+    fun setPlayerEngine(value: PlayerEngine) = settings.setPlayerEngine(value)
+    fun setSkipSilenceEnabled(value: Boolean) = settings.setSkipSilenceEnabled(value)
+    fun setNormalizeVolumeEnabled(value: Boolean) = settings.setNormalizeVolumeEnabled(value)
+    fun setAutoDownloadOnLikeEnabled(value: Boolean) = settings.setAutoDownloadOnLikeEnabled(value)
+
+    companion object {
+        val SECONDS_RANGE = PlayerAudioSettingsRepository.MIN_SECONDS..PlayerAudioSettingsRepository.MAX_SECONDS
+    }
+}

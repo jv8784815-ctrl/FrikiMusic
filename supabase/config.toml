@@ -1,0 +1,2 @@
+[functions.friki-auth]
+verify_jwt = false

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+     
+
+
+
+    <color name="app_icon_classic_bg">#FFFFFFFF</color>
+    <color name="app_icon_umamusume_bg">#FF95A59F</color>
+    <color name="app_icon_subaru_bg">#FF320F37</color>
+    <color name="app_icon_minecraft_bg">#FF7E838D</color>
+    <color name="app_icon_space_bg">#FF1E1343</color>
+    <color name="app_icon_teto_bg">#FFEDAEC5</color>
+    <color name="app_icon_rem_bg">#FF9BBCD5</color>
+    <color name="app_icon_kinich_bg">#FF3D6833</color>
+    <color name="app_icon_marin_bg">#FFEDCBCC</color>
+    <color name="app_icon_ink_bg">#FF1A1A1A</color>
+    <color name="app_icon_neuvillette_bg">#FF1B4E6B</color>
+    <color name="app_icon_pochacco_bg">#FFF5EFE0</color>
+    <color name="app_icon_puppet_bg">#FF1C1224</color>
+    <color name="app_icon_david_bg">#FFF2C230</color>
+    <color name="app_icon_stocking_bg">#FF1A2340</color>
+    <color name="app_icon_gabriel_bg">#FFEDE3C8</color>
+    <color name="app_icon_kira_bg">#FFB98CC7</color>
+    <color name="app_icon_bailongtezcat_bg">#FFB4472A</color>
+
+     
+    <color name="splash_background">#FFFBFE</color>
+</resources>

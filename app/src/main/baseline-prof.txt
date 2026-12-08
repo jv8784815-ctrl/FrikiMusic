@@ -1,0 +1,71 @@
+# Baseline Profile escrito a mano para FrikiMusic (arranque en frío + primeras pantallas).
+# AGP lo empaqueta como assets/dexopt/baseline.prof y androidx.profileinstaller (ya incluido)
+# hace que Android compile estas rutas ahead-of-time al instalar la app.
+# Cuando puedas, regenera uno medido con BASELINE_PROFILE.md y reemplaza este archivo.
+
+# Aplicación y actividad principal
+HSPLcom/frikimusic/FrikimusicApp;->**(**)**
+HSPLcom/frikimusic/MainActivity;->**(**)**
+HSPLcom/frikimusic/MainActivityKt;->**(**)**
+HSPLcom/frikimusic/Screen**;->**(**)**
+Lcom/frikimusic/FrikimusicApp;
+Lcom/frikimusic/MainActivity;
+Lcom/frikimusic/MainActivityKt;
+Lcom/frikimusic/Screen**;
+
+# Tema, ajustes de apariencia, háptica y feedback
+HSPLcom/frikimusic/ui/theme/**;->**(**)**
+HSPLcom/frikimusic/ui/Haptics;->**(**)**
+HSPLcom/frikimusic/ui/haptics/**;->**(**)**
+HSPLcom/frikimusic/ui/feedback/**;->**(**)**
+Lcom/frikimusic/ui/theme/**;
+Lcom/frikimusic/ui/feedback/**;
+
+# Primera pantalla (Inicio), bienvenida y navegación inferior
+HSPLcom/frikimusic/ui/screens/HomeScreenKt;->**(**)**
+HSPLcom/frikimusic/ui/screens/OnboardingScreenKt;->**(**)**
+HSPLcom/frikimusic/ui/screens/LibraryScreenKt;->**(**)**
+HSPLcom/frikimusic/ui/screens/SearchScreenKt;->**(**)**
+HSPLcom/frikimusic/ui/components/GlassNavBarKt;->**(**)**
+HSPLcom/frikimusic/ui/components/LiquidGlass**;->**(**)**
+HSPLcom/frikimusic/ui/components/MiniPlayerKt;->**(**)**
+HSPLcom/frikimusic/ui/components/SongItemKt;->**(**)**
+HSPLcom/frikimusic/ui/components/SkeletonLoadersKt;->**(**)**
+HSPLcom/frikimusic/ui/components/BottomBarInsetKt;->**(**)**
+HSPLcom/frikimusic/ui/components/floatingtabbar/**;->**(**)**
+HSPLcom/frikimusic/ui/components/backdrop/**;->**(**)**
+Lcom/frikimusic/ui/screens/HomeScreenKt;
+Lcom/frikimusic/ui/screens/OnboardingScreenKt;
+Lcom/frikimusic/ui/screens/LibraryScreenKt;
+Lcom/frikimusic/ui/components/GlassNavBarKt;
+Lcom/frikimusic/ui/components/MiniPlayerKt;
+Lcom/frikimusic/ui/components/SongItemKt;
+
+# ViewModels de arranque (Hilt los crea en el primer fotograma)
+HSPLcom/frikimusic/ui/viewmodel/AppEntryViewModel;->**(**)**
+HSPLcom/frikimusic/ui/viewmodel/HomeViewModel;->**(**)**
+HSPLcom/frikimusic/ui/viewmodel/SearchViewModel;->**(**)**
+HSPLcom/frikimusic/ui/viewmodel/LibraryViewModel;->**(**)**
+HSPLcom/frikimusic/ui/viewmodel/OnboardingViewModel;->**(**)**
+HSPLcom/frikimusic/ui/viewmodel/UpdateViewModel;->**(**)**
+
+# Repositorios y datos que toca el arranque
+HSPLcom/frikimusic/data/repository/UserProfileRepository;->**(**)**
+HSPLcom/frikimusic/data/repository/MusicRepository;->**(**)**
+HSPLcom/frikimusic/data/repository/QuickPicksRepository;->**(**)**
+HSPLcom/frikimusic/data/repository/LocalPlaylistRepository;->**(**)**
+HSPLcom/frikimusic/data/repository/StorageSettingsStore**;->**(**)**
+HSPLcom/frikimusic/data/model/**;->**(**)**
+HSPLcom/frikimusic/util/MemoryProfile;->**(**)**
+
+# Reproductor (servicio Media3 y controlador de sesión)
+HSPLcom/frikimusic/player/MusicPlaybackService;->**(**)**
+HSPLcom/frikimusic/player/**;->**(**)**
+Lcom/frikimusic/player/MusicPlaybackService;
+
+# Inyección de dependencias generada por Hilt/Dagger
+HSPLcom/frikimusic/Hilt_**;->**(**)**
+HSPLcom/frikimusic/**_Factory;->**(**)**
+HSPLcom/frikimusic/**_HiltModules**;->**(**)**
+HSPLcom/frikimusic/di/**;->**(**)**
+HSPLdagger/hilt/**;->**(**)**

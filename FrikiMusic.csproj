@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>FrikiMusic</AssemblyName>
+    <RootNamespace>FrikiMusic</RootNamespace>
+
+    <!-- Debe coincidir siempre con la constante AppVersion en MainWindow.xaml.cs
+         y con MyAppVersion en FrikiMusic_Setup.iss. -->
+    <Version>1.5.0.2</Version>
+    <AssemblyVersion>1.5.0.2</AssemblyVersion>
+    <FileVersion>1.5.0.2</FileVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Extrae metadata y streams de audio de YouTube sin binarios externos.
+         OJO: esta librería vive de "seguirle el paso" a cambios internos de
+         YouTube (no es una API oficial) — si en algún momento deja de poder
+         resolver videos que antes andaban bien, lo primero para probar es
+         subir esta versión, no asumir que hay un bug en el código nuestro. -->
+    <PackageReference Include="YoutubeExplode" Version="6.6.1" />
+
+    <!-- Reproductor de audio via libVLC, soporta reproducir URLs de streaming directamente -->
+    <PackageReference Include="LibVLCSharp" Version="3.9.0" />
+    <PackageReference Include="LibVLCSharp.WPF" Version="3.9.0" />
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.20" />
+
+    <!-- Captura de audio del sistema (loopback) para el fondo "Reactivo": no
+         toca ni reemplaza la salida de audio de libVLC, solo escucha en
+         paralelo lo mismo que ya está sonando por los parlantes. -->
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="TagLibSharp" Version="2.3.0" />
+  </ItemGroup>
+
+</Project>

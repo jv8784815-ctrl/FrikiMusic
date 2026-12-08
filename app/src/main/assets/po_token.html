@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title></title>
+<script>
+class BotGuardClient {
+    constructor(options) {
+        this.userInteractionElement = options.userInteractionElement;
+        this.vm = options.globalObj[options.globalName];
+        this.program = options.program;
+        this.vmFunctions = {};
+        this.syncSnapshotFunction = null;
+    }
+
+    static async create(options) {
+        return await new BotGuardClient(options).load();
+    }
+
+    async load() {
+        if (!this.vm) {
+            throw new Error('[BotGuardClient]: VM not found in the global object');
+        }
+        if (!this.vm.a) {
+            throw new Error('[BotGuardClient]: Could not load program');
+        }
+        const vmFunctionsCallback = (asyncSnapshotFunction, shutdownFunction, passEventFunction, checkCameraFunction) => {
+            this.vmFunctions = { asyncSnapshotFunction, shutdownFunction, passEventFunction, checkCameraFunction };
+        };
+        try {
+            this.syncSnapshotFunction = await this.vm.a(this.program, vmFunctionsCallback, true, this.userInteractionElement, () => {}, [[], []])[0];
+        } catch (error) {
+            throw new Error('[BotGuardClient]: Failed to load program (' + error.message + ')');
+        }
+        return this;
+    }
+
+    async snapshot(args) {
+        return new Promise((resolve, reject) => {
+            if (!this.vmFunctions.asyncSnapshotFunction) {
+                reject(new Error('[BotGuardClient]: Async snapshot function not found'));
+                return;
+            }
+            this.vmFunctions.asyncSnapshotFunction((response) => resolve(response), [
+                args.contentBinding,
+                args.signedTimestamp,
+                args.webPoSignalOutput,
+                args.skipPrivacyBuffer
+            ]);
+        });
+    }
+}
+
+async function runBotGuard(challengeData) {
+    const interpreterJavascript = challengeData.interpreterJavascript.privateDoNotAccessOrElseSafeScriptWrappedValue;
+    if (interpreterJavascript) {
+        new Function(interpreterJavascript)();
+    } else {
+        throw new Error('Could not load VM');
+    }
+    const webPoSignalOutput = [];
+    const botguard = await BotGuardClient.create({
+        program: challengeData.program,
+        globalName: challengeData.globalName,
+        globalObj: globalThis
+    });
+    const botguardResponse = await botguard.snapshot({ webPoSignalOutput: webPoSignalOutput });
+    return { webPoSignalOutput: webPoSignalOutput, botguardResponse: botguardResponse };
+}
+
+async function createPoTokenMinter(webPoSignalOutput, integrityToken) {
+    const getMinter = webPoSignalOutput[0];
+    if (!getMinter) {
+        throw new Error('PMD:Undefined');
+    }
+    const mintCallback = await getMinter(integrityToken);
+    if (!(mintCallback instanceof Function)) {
+        throw new Error('APF:Failed');
+    }
+    globalThis.poTokenMinter = mintCallback;
+}
+
+async function obtainPoToken(identifier) {
+    if (!(globalThis.poTokenMinter instanceof Function)) {
+        throw new Error('MNT:Undefined');
+    }
+    const result = await globalThis.poTokenMinter(identifier);
+    if (!result) {
+        throw new Error('YNJ:Undefined');
+    }
+    if (!(result instanceof Uint8Array)) {
+        throw new Error('ODM:Invalid');
+    }
+    return result;
+}
+</script>
+</head>
+<body></body>
+</html>

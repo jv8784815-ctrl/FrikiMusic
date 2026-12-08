@@ -1,0 +1,12 @@
+INSTRUCCIONES PARA CUALQUIER IA QUE TRABAJE EN ESTE PROYECTO
+
+No añadas ningún comentario al programar o modificar código en este
+repositorio. Ni // ni /* */ ni <!-- --> ni # ni KDoc/Javadoc. Ningún
+comentario, en ningún archivo, bajo ninguna circunstancia, aunque el
+pedido del usuario no lo mencione explícitamente.
+
+Esto aplica siempre, en cada respuesta y en cada archivo que edites o
+crees, sin excepción.
+
+
+Spotify: configurar FRIKIMUSIC_SPOTIFY_CLIENT_ID en gradle.properties y registrar frikimusic://spotify-callback en Spotify Developer Dashboard.

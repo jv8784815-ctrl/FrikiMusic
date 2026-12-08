@@ -1,0 +1,3180 @@
+# FrikiMusic — Código completo del proyecto
+# Estado actual del proyecto (generado automáticamente)
+# Estructura: raíz = FrikiMusic/
+
+## 📁 `build.gradle.kts`
+
+```kotlin
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.kotlin.android) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.hilt.android) apply false
+    alias(libs.plugins.ksp) apply false
+}
+
+```
+
+---
+
+## 📁 `settings.gradle.kts`
+
+```kotlin
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://jitpack.io")  
+    }
+}
+
+rootProject.name = "FrikiMusic"
+include(":app")
+```
+
+---
+
+## 📁 `gradle.properties`
+
+```properties
+org.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+kotlin.code.style=official
+android.nonTransitiveRClass=true
+android.enableR8.fullMode=true
+org.gradle.java.home=C:\\Program Files\\Microsoft\\jdk-21.0.11.10-hotspot
+```
+
+---
+
+## 📁 `gradle/libs.versions.toml`
+
+```toml
+[versions]
+agp = "8.10.0"
+kotlin = "2.1.20"
+coreKtx = "1.16.0"
+lifecycle = "2.9.0"
+activityCompose = "1.10.1"
+composeBom = "2025.04.00"
+media3 = "1.6.0"
+retrofit = "2.11.0"
+okhttp = "4.12.0"
+hilt = "2.56.1"
+hiltNavigation = "1.2.0"
+ksp = "2.1.20-1.0.32"
+coil = "3.1.0"
+coroutines = "1.10.2"
+serialization = "1.8.1"
+newpipeExtractor = "0.26.3"
+jsoup = "1.18.1"
+rhino = "1.7.15"
+
+[libraries]
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-lifecycle-runtime = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+androidx-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+androidx-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
+androidx-media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
+androidx-media3-session = { group = "androidx.media3", name = "media3-session", version.ref = "media3" }
+androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
+
+retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
+retrofit-converter-gson = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofit" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
+okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
+
+hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
+hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
+hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hiltNavigation" }
+
+coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
+coil-network = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
+
+kotlinx-coroutines = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
+
+ 
+newpipe-extractor = { group = "com.github.TeamNewPipe", name = "NewPipeExtractor", version.ref = "newpipeExtractor" }
+jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
+rhino = { group = "org.mozilla", name = "rhino", version.ref = "rhino" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+hilt-android = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+```
+
+---
+
+## 📁 `gradle/wrapper/gradle-wrapper.properties`
+
+```properties
+﻿distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\: 
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+
+```
+
+---
+
+## 📁 `local.properties`
+
+```properties
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+sdk.dir=C\:\\Users\\PC TECHNOLOGY\\AppData\\Local\\Android\\Sdk
+
+```
+
+---
+
+## 📁 `app/build.gradle.kts`
+
+```kotlin
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.hilt.android)
+    alias(libs.plugins.ksp)
+}
+
+android {
+    namespace = "com.frikimusic"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.frikimusic"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+        debug {
+            isMinifyEnabled = false
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+    buildFeatures {
+        compose = true
+    }
+}
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.ui)
+    implementation(libs.androidx.ui.graphics)
+    implementation(libs.androidx.ui.tooling.preview)
+    implementation(libs.androidx.material3)
+
+    implementation("androidx.compose.material:material-icons-extended")
+
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.session)
+    implementation(libs.androidx.media3.ui)
+
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.logging)
+
+    implementation(libs.hilt.android)
+    implementation(libs.hilt.navigation.compose)
+    ksp(libs.hilt.compiler)
+
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network)
+
+    implementation(libs.kotlinx.coroutines)
+    implementation(libs.kotlinx.serialization.json)
+
+     
+    implementation(libs.newpipe.extractor)
+    implementation(libs.jsoup)
+    implementation(libs.rhino)
+}
+
+configurations.all {
+    resolutionStrategy {
+        force("org.jetbrains.kotlin:kotlin-stdlib:2.1.20")
+        force("org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.1.20")
+        force("org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.1.20")
+        force("org.jetbrains.kotlin:kotlin-reflect:2.1.20")
+    }
+}
+```
+
+---
+
+## 📁 `app/proguard-rules.pro`
+
+```proguard
+ 
+-keepattributes Signature
+-keepattributes *Annotation*
+-dontwarn retrofit2.**
+-keep class retrofit2.** { *; }
+
+ 
+-keep class com.frikimusic.data.model.** { *; }
+-keep class com.google.gson.** { *; }
+
+ 
+-keep class androidx.media3.** { *; }
+
+ 
+-keep class org.schabi.newpipe.extractor.** { *; }
+-keep class org.mozilla.javascript.** { *; }
+-dontwarn org.mozilla.javascript.**
+-dontwarn org.schabi.newpipe.extractor.**
+-dontwarn com.google.android.gms.**
+-dontwarn javax.servlet.**
+-dontwarn org.eclipse.jetty.**
+```
+
+---
+
+## 📁 `app/src/main/AndroidManifest.xml`
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+
+    <application
+        android:name=".FrikimusicApp"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Frikimusic"
+        android:usesCleartextTraffic="false">
+        
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Frikimusic">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".player.MusicPlaybackService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+    </application>
+
+</manifest>
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/FrikimusicApp.kt`
+
+```kotlin
+package com.frikimusic
+
+import android.app.Application
+import dagger.hilt.android.HiltAndroidApp
+
+@HiltAndroidApp
+class FrikimusicApp : Application()
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/MainActivity.kt`
+
+```kotlin
+package com.frikimusic
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.ui.Modifier
+import com.frikimusic.ui.screens.SearchScreen
+import com.frikimusic.ui.theme.FrikimusicTheme
+import dagger.hilt.android.AndroidEntryPoint
+
+@AndroidEntryPoint
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            FrikimusicTheme {
+                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    SearchScreen(
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
+            }
+        }
+    }
+}
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/model/LyricsModels.kt`
+
+```kotlin
+package com.frikimusic.data.model
+
+data class LyricsLine(
+    val timeMs: Long,
+    val text: String
+)
+
+data class LyricsResult(
+    val plainLyrics: String?,
+    val syncedLyrics: List<LyricsLine>?,
+    val instrumental: Boolean
+)
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/model/PlayerRequest.kt`
+
+```kotlin
+package com.frikimusic.data.model
+
+import com.google.gson.JsonObject
+
+ 
+
+data class SearchRequest(
+    val context: ClientContext,
+    val query: String,
+    val params: String = "Eg-KAQwIARAAGAAgACgAMABqChAEEAMQCRAFEAo%3D"
+)
+
+data class PlayerRequest(
+    val context: ClientContext,
+    val videoId: String,
+    val playlistId: String? = null,
+    val playbackContext: PlaybackContext = PlaybackContext()
+) {
+    data class PlaybackContext(
+        val contentPlaybackContext: ContentPlaybackContext = ContentPlaybackContext()
+    ) {
+        data class ContentPlaybackContext(
+            val html5Preference: String = "HTML5_PREF_WANTS"
+        )
+    }
+}
+
+ 
+
+data class ClientContext(
+    val client: Client,
+    val user: User = User(),
+    val request: Request = Request(),
+    val thirdParty: ThirdParty? = null
+) {
+    data class Client(
+        val clientName: String = "WEB_REMIX",
+        val clientVersion: String = "1.20260818.08.00",
+        val hl: String = "es",
+        val gl: String = "US",
+        val utcOffsetMinutes: Int = 0,
+        val visitorData: String = "",
+        val musicAppInfo: MusicAppInfo? = null,
+        val osVersion: String? = null,
+        val platform: String? = null
+    ) {
+        data class MusicAppInfo(
+            val musicActivityMasterSwitch: String = "MUSIC_ACTIVITY_MASTER_SWITCH_INDETERMINATE",
+            val musicLocationMasterSwitch: String = "MUSIC_LOCATION_MASTER_SWITCH_INDETERMINATE"
+        )
+    }
+
+    data class User(
+        val lockedSafetyMode: Boolean = false
+    )
+
+    data class Request(
+        val useSsl: Boolean = true,
+        val internalExperimentFlags: List<Any> = emptyList(),
+        val consistencyTokenJars: List<Any> = emptyList()
+    )
+
+    data class ThirdParty(
+        val embedUrl: String
+    )
+}
+
+ 
+
+data class InnerTubeSearchResponse(
+    val contents: JsonObject?,
+    val responseContext: JsonObject?
+)
+
+data class InnerTubePlayerResponse(
+    val videoDetails: JsonObject?,
+    val streamingData: JsonObject?,
+    val playabilityStatus: JsonObject?
+)
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/model/SearchResult.kt`
+
+```kotlin
+package com.frikimusic.data.model
+
+data class SearchResult(
+    val songs: List<Song>,
+    val continuation: String? = null
+)
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/model/Song.kt`
+
+```kotlin
+package com.frikimusic.data.model
+
+data class Song(
+    val id: String,
+    val title: String,
+    val artist: String,
+    val durationSeconds: Int,
+    val thumbnailUrl: String,
+    val videoId: String
+) {
+    val streamUrl: String
+        get() = "https://music.youtube.com/watch?v=$videoId"
+}
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/model/StreamData.kt`
+
+```kotlin
+package com.frikimusic.data.model
+
+data class StreamData(
+    val videoId: String,
+    val title: String,
+    val author: String,
+    val lengthSeconds: Int,
+    val thumbnails: List<Thumbnail>,
+    val streamingData: StreamingData?
+) {
+    data class Thumbnail(
+        val url: String,
+        val width: Int,
+        val height: Int
+    )
+
+    data class StreamingData(
+        val adaptiveFormats: List<AdaptiveFormat>?,
+        val formats: List<Format>?
+    ) {
+        data class AdaptiveFormat(
+            val itag: Int,
+            val url: String?,
+            val mimeType: String,
+            val bitrate: Long,
+            val audioQuality: String?,
+            val signatureCipher: String?
+        )
+
+        data class Format(
+            val itag: Int,
+            val url: String?,
+            val mimeType: String,
+            val bitrate: Long
+        )
+    }
+}
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/model/YouTubeClient.kt`
+
+```kotlin
+package com.frikimusic.data.model
+
+data class YouTubeClient(
+    val clientName: String,
+    val clientVersion: String,
+    val apiKey: String,
+    val userAgent: String,
+    val referer: String? = null,
+    val osVersion: String? = null,
+    val platform: String? = null
+) {
+    fun toContext(locale: YouTubeLocale, visitorData: String?) = ClientContext(
+        client = ClientContext.Client(
+            clientName = clientName,
+            clientVersion = clientVersion,
+            gl = locale.gl,
+            hl = locale.hl,
+            visitorData = visitorData ?: ""
+        )
+    )
+
+    companion object {
+        private const val USER_AGENT_WEB = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+        private const val USER_AGENT_ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
+
+        val ANDROID_MUSIC = YouTubeClient(
+            clientName = "ANDROID_MUSIC",
+            clientVersion = "7.11.52",
+            apiKey = "AIzaSyAOghZGza2MQSZkY_zfZ370N-PUdXEo8AI",
+            userAgent = USER_AGENT_ANDROID
+        )
+
+        val TVHTML5 = YouTubeClient(
+            clientName = "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
+            clientVersion = "2.0",
+            apiKey = "AIzaSyDCU8hByM-4DrUqRUYnGn-3llEO78bcxq8",
+            userAgent = "Mozilla/5.0 (PlayStation 4 5.55) AppleWebKit/601.2 (KHTML, like Gecko)"
+        )
+
+        val WEB_REMIX = YouTubeClient(
+            clientName = "WEB_REMIX",
+            clientVersion = "1.20260818.08.00",
+            apiKey = "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30",
+            userAgent = USER_AGENT_WEB,
+            referer = "https://music.youtube.com/"
+        )
+
+        val IOS = YouTubeClient(
+            clientName = "IOS",
+            clientVersion = "19.29.1",
+            apiKey = "AIzaSyB-63vPrdThhKuerbB2N_l7Kwwcxj6yUAc",
+            userAgent = "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)",
+            osVersion = "17.5.1.21F90",
+            platform = "MOBILE"
+        )
+    }
+}
+
+data class YouTubeLocale(
+    val gl: String = "US",
+    val hl: String = "es"
+)
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/remote/InnerTubeApi.kt`
+
+```kotlin
+package com.frikimusic.data.remote
+
+import com.frikimusic.data.model.InnerTubePlayerResponse
+import com.frikimusic.data.model.InnerTubeSearchResponse
+import com.frikimusic.data.model.PlayerRequest
+import com.frikimusic.data.model.SearchRequest
+import retrofit2.http.Body
+import retrofit2.http.POST
+import retrofit2.http.Query
+
+interface InnerTubeApi {
+
+    @POST("youtubei/v1/search")
+    suspend fun search(
+        @Query("key") key: String,
+        @Query("prettyPrint") prettyPrint: Boolean = false,
+        @Body request: SearchRequest
+    ): InnerTubeSearchResponse
+
+    @POST("youtubei/v1/player")
+    suspend fun getPlayer(
+        @Query("key") key: String,
+        @Query("prettyPrint") prettyPrint: Boolean = false,
+        @Body request: PlayerRequest
+    ): InnerTubePlayerResponse
+
+    companion object {
+        const val BASE_URL = "https://music.youtube.com/"
+    }
+}
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/remote/InnerTubeService.kt`
+
+```kotlin
+package com.frikimusic.data.remote
+
+import android.util.Log
+import com.frikimusic.data.model.*
+import com.google.gson.JsonObject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class InnerTubeService @Inject constructor(
+    private val api: InnerTubeApi
+) {
+    companion object {
+        const val TAG = "Frikimusic"
+         
+        const val API_KEY = "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30"
+         
+        const val CLIENT_VERSION = "1.20260818.08.00"
+    }
+
+    private var visitorData: String = ""
+
+    init {
+        try {
+            fetchVisitorData()
+        } catch (_: Exception) {}
+    }
+
+    private fun fetchVisitorData() {
+        val client = OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .build()
+        val request = Request.Builder()
+            .url("https://music.youtube.com")
+            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+            .build()
+        client.newCall(request).execute().use { response ->
+            val body = response.body?.string() ?: ""
+            val regex = Regex("\"visitorData\":\"([^\"]+)\"")
+            val match = regex.find(body)
+            if (match != null) {
+                visitorData = match.groupValues[1]
+                Log.d(TAG, "VisitorData obtenido: ${visitorData.take(20)}...")
+            }
+        }
+    }
+
+    suspend fun searchMusic(query: String): SearchResult = withContext(Dispatchers.IO) {
+        try {
+            val request = SearchRequest(
+                context = ClientContext(
+                    client = ClientContext.Client(
+                        clientName = "WEB_REMIX",
+                        clientVersion = CLIENT_VERSION,
+                        hl = "es",
+                        gl = "US",
+                        visitorData = visitorData,
+                        musicAppInfo = ClientContext.Client.MusicAppInfo()
+                    )
+                ),
+                query = query,
+                params = "Eg-KAQwIARAAGAAgACgAMABqChAEEAMQCRAFEAo%3D"
+            )
+
+            Log.d(TAG, "=== BÚSQUEDA ===")
+            Log.d(TAG, "Query: $query")
+            Log.d(TAG, "API Key: ${API_KEY.take(10)}...")
+            Log.d(TAG, "VisitorData: ${visitorData.take(20)}...")
+
+            val response = api.search(key = API_KEY, request = request)
+            Log.d(TAG, "Respuesta recibida. Contents es null? ${response.contents == null}")
+
+            val songs = parseSearchResponse(response)
+            Log.d(TAG, "Canciones parseadas: ${songs.size}")
+            songs.forEachIndexed { i, song ->
+                Log.d(TAG, "  [$i] ${song.title} - ${song.artist} (id: ${song.videoId})")
+            }
+
+            SearchResult(songs = songs)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error en búsqueda", e)
+            SearchResult(songs = emptyList())
+        }
+    }
+
+    suspend fun getStreamUrl(videoId: String): String? = withContext(Dispatchers.IO) {
+        try {
+             
+            val request = PlayerRequest(
+                context = ClientContext(
+                    client = ClientContext.Client(
+                        clientName = "WEB_REMIX",
+                        clientVersion = CLIENT_VERSION,
+                        hl = "es",
+                        gl = "US",
+                        visitorData = visitorData
+                    )
+                ),
+                videoId = videoId
+            )
+
+            Log.d(TAG, "=== PLAYER ===")
+            Log.d(TAG, "VideoId: $videoId")
+
+            val response = api.getPlayer(key = API_KEY, request = request)
+
+            val status = response.playabilityStatus?.get("status")?.asString
+            val reason = response.playabilityStatus?.get("reason")?.asString
+            val errorScreen = response.playabilityStatus?.getAsJsonObject("errorScreen")
+            Log.d(TAG, "PlayabilityStatus: $status")
+            Log.d(TAG, "Reason: $reason")
+
+            if (status == "LOGIN_REQUIRED") {
+                Log.e(TAG, "Video requiere login")
+                return@withContext null
+            }
+            if (status == "UNPLAYABLE") {
+                Log.e(TAG, "Video no disponible: $reason")
+                return@withContext null
+            }
+            if (status != "OK") {
+                Log.e(TAG, "Status desconocido: $status")
+                return@withContext null
+            }
+
+            extractBestAudioUrl(response)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error obteniendo stream", e)
+            null
+        }
+    }
+
+    private fun parseSearchResponse(response: InnerTubeSearchResponse): List<Song> {
+        val songs = mutableListOf<Song>()
+        val contents = response.contents ?: return songs
+
+        try {
+            val tabbed = contents.getAsJsonObject("tabbedSearchResultsRenderer")
+            if (tabbed != null) {
+                val tabs = tabbed.getAsJsonArray("tabs")
+                tabs?.forEach { tab ->
+                    val tabRenderer = tab.asJsonObject.getAsJsonObject("tabRenderer")
+                    val content = tabRenderer?.getAsJsonObject("content")
+                    parseContentSections(content, songs)
+                }
+            }
+
+            if (songs.isEmpty()) {
+                parseContentSections(contents, songs)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error parseando búsqueda", e)
+        }
+
+        return songs
+    }
+
+    private fun parseContentSections(content: JsonObject?, songs: MutableList<Song>) {
+        if (content == null) return
+        try {
+            val sectionList = content.getAsJsonObject("sectionListRenderer")
+            val sections = sectionList?.getAsJsonArray("contents")
+            sections?.forEach { section ->
+                val sectionObj = section.asJsonObject
+                val musicShelf = sectionObj.getAsJsonObject("musicShelfRenderer")
+                if (musicShelf != null) {
+                    val items = musicShelf.getAsJsonArray("contents")
+                    items?.forEach { item ->
+                        parseMusicItem(item.asJsonObject, songs)
+                    }
+                }
+                val itemSection = sectionObj.getAsJsonObject("itemSectionRenderer")
+                if (itemSection != null) {
+                    val itemContents = itemSection.getAsJsonArray("contents")
+                    itemContents?.forEach { itemContent ->
+                        val innerShelf = itemContent.asJsonObject.getAsJsonObject("musicShelfRenderer")
+                        if (innerShelf != null) {
+                            val innerItems = innerShelf.getAsJsonArray("contents")
+                            innerItems?.forEach { innerItem ->
+                                parseMusicItem(innerItem.asJsonObject, songs)
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error parseando secciones", e)
+        }
+    }
+
+    private fun parseMusicItem(itemObj: JsonObject, songs: MutableList<Song>) {
+        try {
+            val renderer = itemObj.getAsJsonObject("musicResponsiveListItemRenderer") ?: return
+            val videoId = extractVideoId(renderer) ?: return
+            val title = extractTitle(renderer) ?: return
+            val artist = extractArtist(renderer) ?: "Artista desconocido"
+            val duration = extractDuration(renderer)
+            val thumbnail = extractThumbnail(renderer)
+
+            songs.add(
+                Song(
+                    id = videoId,
+                    title = title,
+                    artist = artist,
+                    durationSeconds = duration,
+                    thumbnailUrl = thumbnail,
+                    videoId = videoId
+                )
+            )
+        } catch (_: Exception) {}
+    }
+
+    private fun extractVideoId(renderer: JsonObject): String? {
+        try {
+            val overlay = renderer.getAsJsonObject("overlay")
+            val thumbnailOverlay = overlay?.getAsJsonObject("musicItemThumbnailOverlayRenderer")
+            val content = thumbnailOverlay?.getAsJsonObject("content")
+            val playButton = content?.getAsJsonObject("musicPlayButtonRenderer")
+            val navigation = playButton?.getAsJsonObject("playNavigationEndpoint")
+            val watchEndpoint = navigation?.getAsJsonObject("watchEndpoint")
+            watchEndpoint?.get("videoId")?.asString?.let { return it }
+        } catch (_: Exception) {}
+
+        try {
+            val flexColumns = renderer.getAsJsonArray("flexColumns")
+            if (flexColumns != null && flexColumns.size() > 0) {
+                val firstColumn = flexColumns.get(0).asJsonObject
+                val flexRenderer = firstColumn.getAsJsonObject("musicResponsiveListItemFlexColumnRenderer")
+                val text = flexRenderer?.getAsJsonObject("text")
+                val runs = text?.getAsJsonArray("runs")
+                if (runs != null && runs.size() > 0) {
+                    val firstRun = runs.get(0).asJsonObject
+                    val navigation = firstRun.getAsJsonObject("navigationEndpoint")
+                    val watchEndpoint = navigation?.getAsJsonObject("watchEndpoint")
+                    watchEndpoint?.get("videoId")?.asString?.let { return it }
+                }
+            }
+        } catch (_: Exception) {}
+
+        try {
+            val doubleTap = renderer.getAsJsonObject("doubleTapCommand")
+            val watchEndpoint = doubleTap?.getAsJsonObject("watchEndpoint")
+            watchEndpoint?.get("videoId")?.asString?.let { return it }
+        } catch (_: Exception) {}
+
+        return null
+    }
+
+    private fun extractTitle(renderer: JsonObject): String? {
+        try {
+            val flexColumns = renderer.getAsJsonArray("flexColumns")
+            if (flexColumns != null && flexColumns.size() > 0) {
+                val firstColumn = flexColumns.get(0).asJsonObject
+                val flexRenderer = firstColumn.getAsJsonObject("musicResponsiveListItemFlexColumnRenderer")
+                val text = flexRenderer?.getAsJsonObject("text")
+                val runs = text?.getAsJsonArray("runs")
+                if (runs != null && runs.size() > 0) {
+                    return runs.get(0).asJsonObject.get("text")?.asString
+                }
+            }
+        } catch (_: Exception) {}
+        return null
+    }
+
+    private fun extractArtist(renderer: JsonObject): String? {
+        try {
+            val flexColumns = renderer.getAsJsonArray("flexColumns")
+            if (flexColumns != null && flexColumns.size() > 1) {
+                val secondColumn = flexColumns.get(1).asJsonObject
+                val flexRenderer = secondColumn.getAsJsonObject("musicResponsiveListItemFlexColumnRenderer")
+                val text = flexRenderer?.getAsJsonObject("text")
+                val runs = text?.getAsJsonArray("runs")
+                if (runs != null) {
+                    val artist = StringBuilder()
+                    runs.forEach { run ->
+                        val textStr = run.asJsonObject.get("text")?.asString
+                        if (textStr != null && textStr != " - " && textStr != "  -  ") {
+                            if (artist.isNotEmpty()) artist.append(" ")
+                            artist.append(textStr)
+                        }
+                    }
+                    return artist.toString().ifEmpty { null }
+                }
+            }
+        } catch (_: Exception) {}
+        return null
+    }
+
+    private fun extractDuration(renderer: JsonObject): Int {
+        try {
+            val fixedColumns = renderer.getAsJsonArray("fixedColumns")
+            if (fixedColumns != null && fixedColumns.size() > 0) {
+                val firstFixed = fixedColumns.get(0).asJsonObject
+                val fixedRenderer = firstFixed.getAsJsonObject("musicResponsiveListItemFixedColumnRenderer")
+                val text = fixedRenderer?.getAsJsonObject("text")
+                val runs = text?.getAsJsonArray("runs")
+                if (runs != null && runs.size() > 0) {
+                    val durationText = runs.get(0).asJsonObject.get("text")?.asString ?: "0:00"
+                    return parseDuration(durationText)
+                }
+            }
+        } catch (_: Exception) {}
+        return 0
+    }
+
+    private fun extractThumbnail(renderer: JsonObject): String {
+        try {
+            val thumbnail = renderer.getAsJsonObject("thumbnail")
+            val musicThumbnail = thumbnail?.getAsJsonObject("musicThumbnailRenderer")
+            val thumbObj = musicThumbnail?.getAsJsonObject("thumbnail")
+            val thumbnails = thumbObj?.getAsJsonArray("thumbnails")
+            if (thumbnails != null && thumbnails.size() > 0) {
+                val lastThumb = thumbnails.get(thumbnails.size() - 1).asJsonObject
+                return lastThumb.get("url")?.asString ?: ""
+            }
+        } catch (_: Exception) {}
+        return ""
+    }
+
+    private fun parseDuration(duration: String): Int {
+        val clean = duration.trim()
+        val parts = clean.split(":").map { it.trim().toIntOrNull() ?: 0 }
+        return when (parts.size) {
+            2 -> parts[0] * 60 + parts[1]
+            3 -> parts[0] * 3600 + parts[1] * 60 + parts[2]
+            else -> 0
+        }
+    }
+
+    private fun extractBestAudioUrl(response: InnerTubePlayerResponse): String? {
+        val streamingData = response.streamingData ?: return null
+        return try {
+            var bestUrl: String? = null
+            var bestBitrate = 0L
+
+            val adaptiveFormats = streamingData.getAsJsonArray("adaptiveFormats")
+            Log.d(TAG, "adaptiveFormats count: ${adaptiveFormats?.size()}")
+
+            adaptiveFormats?.forEach { format ->
+                val obj = format.asJsonObject
+                val mimeType = obj.get("mimeType")?.asString ?: ""
+                val url = obj.get("url")?.asString
+                val bitrate = obj.get("bitrate")?.asLong ?: 0
+                Log.d(TAG, "Format: $mimeType, bitrate: $bitrate, hasUrl: ${url != null}")
+                if (mimeType.startsWith("audio") && url != null && bitrate > bestBitrate) {
+                    bestUrl = url
+                    bestBitrate = bitrate
+                }
+            }
+
+            if (bestUrl == null) {
+                val formats = streamingData.getAsJsonArray("formats")
+                formats?.forEach { format ->
+                    val obj = format.asJsonObject
+                    val url = obj.get("url")?.asString
+                    if (url != null) {
+                        bestUrl = url
+                    }
+                }
+            }
+
+            if (bestUrl == null) {
+                val adaptiveFormats2 = streamingData.getAsJsonArray("adaptiveFormats")
+                adaptiveFormats2?.forEach { format ->
+                    val obj = format.asJsonObject
+                    val mimeType = obj.get("mimeType")?.asString ?: ""
+                    if (mimeType.startsWith("audio")) {
+                        val cipher = obj.get("signatureCipher")?.asString
+                        if (cipher != null) {
+                            val regex = Regex("url=([^&]+)")
+                            val match = regex.find(cipher)
+                            match?.let {
+                                bestUrl = java.net.URLDecoder.decode(it.groupValues[1], "UTF-8")
+                            }
+                        }
+                    }
+                }
+            }
+
+            Log.d(TAG, "Best audio URL found: ${bestUrl != null}")
+            bestUrl
+        } catch (e: Exception) {
+            Log.e(TAG, "Error extrayendo URL de audio", e)
+            null
+        }
+    }
+}
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/remote/LrcParser.kt`
+
+```kotlin
+package com.frikimusic.data.remote
+
+import com.frikimusic.data.model.LyricsLine
+
+object LrcParser {
+    private val linePattern = Regex("\\[(\\d{2}):(\\d{2})\\.(\\d{2,3})\\](.*)")
+
+    fun parse(lrcContent: String): List<LyricsLine> = lrcContent.lines().mapNotNull { line ->
+        linePattern.matchEntire(line.trim())?.let { match ->
+            val minutes = match.groupValues[1].toLongOrNull() ?: 0
+            val seconds = match.groupValues[2].toLongOrNull() ?: 0
+            val fraction = match.groupValues[3]
+            val millis = fraction.toLongOrNull()?.let { if (fraction.length == 2) it * 10 else it } ?: 0
+            val text = match.groupValues[4].trim()
+            text.takeIf { it.isNotBlank() }?.let {
+                LyricsLine((minutes * 60 + seconds) * 1_000 + millis, it)
+            }
+        }
+    }.sortedBy { it.timeMs }
+}
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/remote/LyricsApi.kt`
+
+```kotlin
+package com.frikimusic.data.remote
+
+import com.google.gson.annotations.SerializedName
+import retrofit2.http.GET
+import retrofit2.http.Query
+
+interface LyricsApi {
+
+     
+    @GET("api/search")
+    suspend fun searchLyrics(
+        @Query("track_name") trackName: String,
+        @Query("artist_name") artistName: String
+    ): List<LyricsSearchResult>
+
+    companion object {
+        const val BASE_URL = "https://lrclib.net/"
+    }
+}
+
+data class LyricsSearchResult(
+    @SerializedName("id") val id: Int,
+    @SerializedName("trackName") val trackName: String,
+    @SerializedName("artistName") val artistName: String,
+    @SerializedName("albumName") val albumName: String?,
+    @SerializedName("duration") val duration: Double?,
+    @SerializedName("instrumental") val instrumental: Boolean,
+    @SerializedName("plainLyrics") val plainLyrics: String?,
+    @SerializedName("syncedLyrics") val syncedLyrics: String?
+)
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/remote/NewPipeDownloader.kt`
+
+```kotlin
+package com.frikimusic.data.remote
+
+import okhttp3.OkHttpClient
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.schabi.newpipe.extractor.downloader.Downloader
+import org.schabi.newpipe.extractor.downloader.Request
+import org.schabi.newpipe.extractor.downloader.Response
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
+import java.util.concurrent.TimeUnit
+
+class NewPipeDownloader private constructor() : Downloader() {
+
+    private val client: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .build()
+
+    companion object {
+        @Volatile
+        private var instance: NewPipeDownloader? = null
+
+        fun getInstance(): NewPipeDownloader {
+            return instance ?: synchronized(this) {
+                instance ?: NewPipeDownloader().also { instance = it }
+            }
+        }
+    }
+
+    override fun execute(request: Request): Response {
+        val okhttpRequest = okhttp3.Request.Builder()
+            .url(request.url())
+            .apply {
+                 
+                addHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
+                addHeader("Accept-Language", "es-ES,es;q=0.9,en;q=0.8")
+                addHeader("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8")
+
+                 
+                request.headers().forEach { (key, values) ->
+                    values.forEach { value ->
+                        addHeader(key, value)
+                    }
+                }
+
+                if (request.httpMethod() == "POST") {
+                    post((request.dataToSend() ?: byteArrayOf()).toRequestBody())
+                }
+            }
+            .build()
+
+        val response = client.newCall(okhttpRequest).execute()
+
+        if (response.code == 429) {
+            throw ReCaptchaException("reCaptcha Challenge requested", request.url())
+        }
+
+        val body = response.body?.string() ?: ""
+
+         
+        val headersMap: Map<String, List<String>> = response.headers.toMultimap()
+
+        return Response(
+            response.code,
+            response.message,
+            headersMap,
+            body,
+            response.request.url.toString()
+        )
+    }
+}
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/remote/PipedApi.kt`
+
+```kotlin
+package com.frikimusic.data.remote
+
+import com.google.gson.annotations.SerializedName
+import retrofit2.http.GET
+import retrofit2.http.Path
+
+interface PipedApi {
+
+    @GET("streams/{videoId}")
+    suspend fun getStreams(@Path("videoId") videoId: String): PipedResponse
+
+    companion object {
+        const val BASE_URL = "https://pipedapi.kavin.rocks/"
+    }
+}
+
+data class PipedResponse(
+    @SerializedName("audioStreams") val audioStreams: List<PipedAudioStream>
+)
+
+data class PipedAudioStream(
+    @SerializedName("url") val url: String,
+    @SerializedName("bitrate") val bitrate: Int,
+    @SerializedName("mimeType") val mimeType: String,
+    @SerializedName("quality") val quality: String
+)
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/remote/StreamResolver.kt`
+
+```kotlin
+package com.frikimusic.data.remote
+
+import android.util.Log
+import com.frikimusic.data.model.*
+import com.google.gson.JsonObject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class StreamResolver @Inject constructor(
+    private val api: InnerTubeApi,
+    private val pipedApi: PipedApi
+) {
+    companion object {
+        const val TAG = "Frikimusic"
+    }
+
+    private var visitorData: String = "CgtsZG1ySnZiQWtSbyiMjuGSBg%3D%3D"
+
+    suspend fun resolveStreamUrl(videoId: String): String? = withContext(Dispatchers.IO) {
+        Log.d(TAG, "=== RESOLVIENDO STREAM ===")
+        Log.d(TAG, "VideoId: $videoId")
+
+         
+        Log.d(TAG, "Intentando cliente: ANDROID_MUSIC")
+        val androidMusicResponse = tryPlayer(videoId, YouTubeClient.ANDROID_MUSIC)
+        if (androidMusicResponse != null && isOk(androidMusicResponse)) {
+            val url = extractBestAudioUrl(androidMusicResponse)
+            if (url != null) {
+                Log.d(TAG, "Stream obtenido via ANDROID_MUSIC")
+                return@withContext url
+            }
+        }
+
+         
+        Log.d(TAG, "Intentando cliente: TVHTML5")
+        val tvhtml5Response = tryPlayerTvhtml5(videoId)
+        if (tvhtml5Response != null && isOk(tvhtml5Response)) {
+            val url = extractBestAudioUrl(tvhtml5Response)
+            if (url != null && !url.contains("signatureCipher")) {
+                Log.d(TAG, "Stream obtenido via TVHTML5 (URL limpia)")
+                return@withContext url
+            }
+
+            Log.d(TAG, "TVHTML5 tiene cipher, intentando Piped fallback")
+            val pipedUrl = tryPipedFallback(videoId, tvhtml5Response)
+            if (pipedUrl != null) {
+                Log.d(TAG, "Stream obtenido via Piped fallback")
+                return@withContext pipedUrl
+            }
+        }
+
+         
+        Log.d(TAG, "Intentando cliente: WEB_REMIX")
+        val webRemixResponse = tryPlayer(videoId, YouTubeClient.WEB_REMIX)
+        if (webRemixResponse != null && isOk(webRemixResponse)) {
+            val url = extractBestAudioUrl(webRemixResponse)
+            if (url != null) {
+                Log.d(TAG, "Stream obtenido via WEB_REMIX")
+                return@withContext url
+            }
+        }
+
+         
+        Log.d(TAG, "Intentando cliente: IOS")
+        val iosResponse = tryPlayer(videoId, YouTubeClient.IOS)
+        if (iosResponse != null && isOk(iosResponse)) {
+            val url = extractBestAudioUrl(iosResponse)
+            if (url != null) {
+                Log.d(TAG, "Stream obtenido via IOS")
+                return@withContext url
+            }
+        }
+
+        Log.e(TAG, "Todos los clientes fallaron para $videoId")
+        null
+    }
+
+    private fun isOk(response: InnerTubePlayerResponse): Boolean {
+        return response.playabilityStatus?.get("status")?.asString == "OK"
+    }
+
+    private suspend fun tryPlayer(videoId: String, client: YouTubeClient): InnerTubePlayerResponse? {
+        return try {
+            val baseContext = client.toContext(YouTubeLocale(), visitorData)
+
+            val request = PlayerRequest(
+                context = if (client.clientName == "TVHTML5_SIMPLY_EMBEDDED_PLAYER") {
+                    baseContext.copy(
+                        thirdParty = ClientContext.ThirdParty(
+                            embedUrl = "https://www.youtube.com/watch?v=$videoId"
+                        )
+                    )
+                } else baseContext,
+                videoId = videoId
+            )
+
+            api.getPlayer(key = client.apiKey, request = request)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error con cliente ${client.clientName}", e)
+            null
+        }
+    }
+
+    private suspend fun tryPlayerTvhtml5(videoId: String): InnerTubePlayerResponse? {
+        return try {
+            val client = YouTubeClient.TVHTML5
+            val request = PlayerRequest(
+                context = client.toContext(YouTubeLocale(), visitorData).copy(
+                    thirdParty = ClientContext.ThirdParty(
+                        embedUrl = "https://www.youtube.com/watch?v=$videoId"
+                    )
+                ),
+                videoId = videoId
+            )
+            api.getPlayer(key = client.apiKey, request = request)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error con TVHTML5", e)
+            null
+        }
+    }
+
+    private suspend fun tryPipedFallback(videoId: String, tvhtml5Response: InnerTubePlayerResponse): String? {
+        return try {
+            val pipedResponse = pipedApi.getStreams(videoId)
+            val tvhtml5Streams = tvhtml5Response.streamingData ?: return null
+
+            val adaptiveFormats = tvhtml5Streams.getAsJsonArray("adaptiveFormats")
+            var bestUrl: String? = null
+            var bestBitrate = 0L
+
+            adaptiveFormats?.forEach { format ->
+                val obj = format.asJsonObject
+                val mimeType = obj.get("mimeType")?.asString ?: ""
+                val bitrate = obj.get("bitrate")?.asLong ?: 0
+
+                if (mimeType.startsWith("audio")) {
+                    val pipedStream = pipedResponse.audioStreams.find { it.bitrate.toLong() == bitrate }
+                    if (pipedStream != null && pipedStream.url.isNotBlank()) {
+                        if (bitrate > bestBitrate) {
+                            bestUrl = pipedStream.url
+                            bestBitrate = bitrate
+                        }
+                    }
+                }
+            }
+
+            bestUrl
+        } catch (e: Exception) {
+            Log.e(TAG, "Error en Piped fallback", e)
+            null
+        }
+    }
+
+    private fun extractBestAudioUrl(response: InnerTubePlayerResponse): String? {
+        val streamingData = response.streamingData ?: return null
+        return try {
+            var bestUrl: String? = null
+            var bestBitrate = 0L
+
+            val adaptiveFormats = streamingData.getAsJsonArray("adaptiveFormats")
+            adaptiveFormats?.forEach { format ->
+                val obj = format.asJsonObject
+                val mimeType = obj.get("mimeType")?.asString ?: ""
+                val url = obj.get("url")?.asString
+                val bitrate = obj.get("bitrate")?.asLong ?: 0
+
+                if (mimeType.startsWith("audio") && url != null && bitrate > bestBitrate) {
+                    bestUrl = url
+                    bestBitrate = bitrate
+                }
+            }
+
+            if (bestUrl == null) {
+                val formats = streamingData.getAsJsonArray("formats")
+                formats?.forEach { format ->
+                    val obj = format.asJsonObject
+                    val url = obj.get("url")?.asString
+                    if (url != null) {
+                        bestUrl = url
+                    }
+                }
+            }
+
+            bestUrl
+        } catch (e: Exception) {
+            Log.e(TAG, "Error extrayendo URL", e)
+            null
+        }
+    }
+}
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/remote/YouTubeMusicClient.kt`
+
+```kotlin
+package com.frikimusic.data.remote
+
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class YouTubeMusicClient @Inject constructor() {
+
+    private val client = OkHttpClient.Builder()
+        .addInterceptor { chain ->
+            val request = chain.request().newBuilder()
+                .header("Content-Type", "application/json")
+                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
+                .header("X-Goog-Api-Format-Version", "1")
+                .header("Origin", "https://music.youtube.com")
+                .header("Referer", "https://music.youtube.com")
+                .build()
+            chain.proceed(request)
+        }
+        .addInterceptor(HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BASIC
+        })
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
+
+    val api: InnerTubeApi = Retrofit.Builder()
+        .baseUrl(InnerTubeApi.BASE_URL)
+        .client(client)
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+        .create(InnerTubeApi::class.java)
+
+    val lyricsApi: LyricsApi = Retrofit.Builder()
+        .baseUrl(LyricsApi.BASE_URL)
+        .client(
+            OkHttpClient.Builder()
+                .addInterceptor { chain ->
+                    val request = chain.request().newBuilder()
+                        .header("User-Agent", "FrikiMusic/1.0")
+                        .build()
+                    chain.proceed(request)
+                }
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .build()
+        )
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+        .create(LyricsApi::class.java)
+}
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/remote/YouTubeStreamExtractor.kt`
+
+```kotlin
+package com.frikimusic.data.remote
+
+import android.util.Log
+import com.frikimusic.data.model.Song
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.stream.StreamInfo
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class YouTubeStreamExtractor @Inject constructor() {
+
+    companion object {
+        const val TAG = "Frikimusic"
+    }
+
+    init {
+         
+        NewPipe.init(NewPipeDownloader.getInstance())
+    }
+
+     
+    suspend fun getAudioStreamUrl(videoId: String): String? = withContext(Dispatchers.IO) {
+        try {
+            Log.d(TAG, "Extrayendo stream con NewPipeExtractor para: $videoId")
+
+            val url = "https://music.youtube.com/watch?v=$videoId"
+            val streamInfo = StreamInfo.getInfo(ServiceList.YouTube, url)
+
+            if (streamInfo.audioStreams.isEmpty()) {
+                Log.e(TAG, "NewPipe: No se encontraron streams de audio")
+                return@withContext null
+            }
+
+             
+            val bestAudio = streamInfo.audioStreams
+                .sortedByDescending { it.bitrate }
+                .firstOrNull()
+
+            val streamUrl = bestAudio?.url
+            Log.d(TAG, "NewPipe stream OK: ${streamUrl != null}, bitrate=${bestAudio?.bitrate}, codec=${bestAudio?.codec}")
+
+            streamUrl
+
+        } catch (e: Exception) {
+            Log.e(TAG, "NewPipeExtractor error", e)
+            null
+        }
+    }
+
+     
+    suspend fun getStreamInfo(videoId: String): StreamInfo? = withContext(Dispatchers.IO) {
+        try {
+            val url = "https://music.youtube.com/watch?v=$videoId"
+            StreamInfo.getInfo(ServiceList.YouTube, url)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error obteniendo info con NewPipe", e)
+            null
+        }
+    }
+
+     
+    suspend fun searchMusic(query: String): List<Song> = withContext(Dispatchers.IO) {
+        try {
+            val searchExtractor = ServiceList.YouTube.getSearchExtractor(query)
+            searchExtractor.fetchPage()
+
+            val songs = mutableListOf<Song>()
+            searchExtractor.initialPage.items.forEach { item ->
+                if (item is org.schabi.newpipe.extractor.stream.StreamInfoItem) {
+                    songs.add(
+                        Song(
+                            id = item.url.substringAfter("v="),
+                            title = item.name,
+                            artist = item.uploaderName,
+                            durationSeconds = item.duration.toInt(),
+                            thumbnailUrl = item.thumbnails.maxByOrNull { it.height }?.url ?: "",
+                            videoId = item.url.substringAfter("v=")
+                        )
+                    )
+                }
+            }
+            songs
+        } catch (e: Exception) {
+            Log.e(TAG, "Error búsqueda NewPipe", e)
+            emptyList()
+        }
+    }
+}
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/repository/LyricsRepository.kt`
+
+```kotlin
+package com.frikimusic.data.repository
+
+import android.util.Log
+import com.frikimusic.data.model.LyricsLine
+import com.frikimusic.data.model.LyricsResult
+import com.frikimusic.data.remote.LrcParser
+import com.frikimusic.data.remote.LyricsApi
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class LyricsRepository @Inject constructor(
+    private val lyricsApi: LyricsApi
+) {
+    companion object {
+        const val TAG = "Frikimusic"
+    }
+
+    suspend fun getLyrics(title: String, artist: String): LyricsResult? {
+        return try {
+            Log.d(TAG, "Buscando lyrics: '$title' - '$artist'")
+
+            val results = lyricsApi.searchLyrics(
+                trackName = title,
+                artistName = artist
+            )
+
+            Log.d(TAG, "LRCLIB devolvió ${results.size} resultados")
+
+             
+            val match = results.firstOrNull { result ->
+                !result.instrumental && !result.syncedLyrics.isNullOrBlank()
+            }
+
+            if (match == null) {
+                Log.d(TAG, "Ningún resultado tenía syncedLyrics")
+                return null
+            }
+
+            val synced = LrcParser.parse(match.syncedLyrics!!)
+            Log.d(TAG, "Lyrics parseados: ${synced.size} líneas")
+
+            LyricsResult(
+                plainLyrics = match.plainLyrics,
+                syncedLyrics = synced,
+                instrumental = match.instrumental
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Error obteniendo lyrics", e)
+            null
+        }
+    }
+}
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/data/repository/MusicRepository.kt`
+
+```kotlin
+package com.frikimusic.data.repository
+
+import com.frikimusic.data.model.SearchResult
+import com.frikimusic.data.model.Song
+import com.frikimusic.data.remote.InnerTubeService
+import com.frikimusic.data.remote.YouTubeStreamExtractor
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class MusicRepository @Inject constructor(
+    private val innerTubeService: InnerTubeService,
+    private val streamExtractor: YouTubeStreamExtractor
+) {
+     
+    suspend fun search(query: String): SearchResult {
+        return innerTubeService.searchMusic(query)
+    }
+
+     
+    suspend fun getAudioStreamUrl(videoId: String): String? {
+        return streamExtractor.getAudioStreamUrl(videoId)
+    }
+}
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/di/AppModule.kt`
+
+```kotlin
+package com.frikimusic.di
+
+import com.frikimusic.data.remote.InnerTubeApi
+import com.frikimusic.data.remote.LyricsApi
+import com.frikimusic.data.remote.YouTubeMusicClient
+import com.frikimusic.data.remote.YouTubeStreamExtractor
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+
+@Module
+@InstallIn(SingletonComponent::class)
+object AppModule {
+
+    @Provides
+    @Singleton
+    fun provideInnerTubeApi(client: YouTubeMusicClient): InnerTubeApi = client.api
+
+    @Provides
+    @Singleton
+    fun provideYouTubeMusicClient(): YouTubeMusicClient = YouTubeMusicClient()
+
+    @Provides
+    @Singleton
+    fun provideYouTubeStreamExtractor(): YouTubeStreamExtractor = YouTubeStreamExtractor()
+
+    @Provides
+    @Singleton
+    fun provideLyricsApi(): LyricsApi = Retrofit.Builder()
+        .baseUrl(LyricsApi.BASE_URL)
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+        .create(LyricsApi::class.java)
+}
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/player/MusicPlaybackService.kt`
+
+```kotlin
+package com.frikimusic.player
+
+import android.content.Intent
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class MusicPlaybackService : MediaSessionService() {
+
+    private var mediaSession: MediaSession? = null
+
+    @Inject
+    lateinit var musicPlayer: MusicPlayer
+
+    override fun onCreate() {
+        super.onCreate()
+        val player = ExoPlayer.Builder(this).build()
+        mediaSession = MediaSession.Builder(this, player).build()
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
+        return mediaSession
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val player = mediaSession?.player
+        if (player != null && !player.playWhenReady) {
+            stopSelf()
+        }
+    }
+
+    override fun onDestroy() {
+        mediaSession?.run {
+            player.release()
+            release()
+        }
+        mediaSession = null
+        super.onDestroy()
+    }
+}
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/player/MusicPlayer.kt`
+
+```kotlin
+package com.frikimusic.player
+
+import android.content.Context
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import com.frikimusic.data.model.Song
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import javax.inject.Inject
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Singleton
+
+@Singleton
+class MusicPlayer @Inject constructor(
+    @ApplicationContext context: Context
+) {
+    private val exoPlayer: ExoPlayer = ExoPlayer.Builder(context).build()
+
+    private val _currentSong = MutableStateFlow<Song?>(null)
+    val currentSong: StateFlow<Song?> = _currentSong.asStateFlow()
+
+    private val _isPlaying = MutableStateFlow(false)
+    val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
+
+    private val _progress = MutableStateFlow(0L)
+    val progress: StateFlow<Long> = _progress.asStateFlow()
+
+    private val _duration = MutableStateFlow(0L)
+    val duration: StateFlow<Long> = _duration.asStateFlow()
+
+    init {
+        exoPlayer.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                _isPlaying.value = isPlaying
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) {
+                    _duration.value = exoPlayer.duration
+                }
+            }
+        })
+    }
+
+    fun playSong(song: Song, streamUrl: String) {
+        _currentSong.value = song
+
+        val mediaItem = MediaItem.Builder()
+            .setUri(streamUrl)
+            .setMediaId(song.videoId)
+            .build()
+
+        exoPlayer.setMediaItem(mediaItem)
+        exoPlayer.prepare()
+        exoPlayer.play()
+    }
+
+    fun togglePlayPause() {
+        if (exoPlayer.isPlaying) {
+            exoPlayer.pause()
+        } else {
+            exoPlayer.play()
+        }
+    }
+
+    fun seekTo(position: Long) {
+        exoPlayer.seekTo(position)
+    }
+
+    fun updateProgress() {
+        _progress.value = exoPlayer.currentPosition
+    }
+
+    fun release() {
+        exoPlayer.release()
+    }
+}
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/ui/components/MiniPlayer.kt`
+
+```kotlin
+package com.frikimusic.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.frikimusic.data.model.Song
+
+@Composable
+fun MiniPlayer(
+    song: Song,
+    isPlaying: Boolean,
+    onPlayPause: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AsyncImage(
+                model = song.thumbnailUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "▶️ ${song.title}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = song.artist,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            IconButton(onClick = onPlayPause) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Filled.Close else Icons.Filled.PlayArrow,
+                    contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+        }
+    }
+}
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/ui/components/SearchBar.kt`
+
+```kotlin
+package com.frikimusic.ui.components
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun SearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        placeholder = { Text(placeholder) },
+        leadingIcon = { 
+            IconButton(onClick = onSearch) {
+                Icon(Icons.Default.Search, contentDescription = "Buscar")
+            }
+        },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Default.Clear, contentDescription = "Limpiar")
+                }
+            }
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.fillMaxWidth()
+    )
+}
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/ui/components/SongItem.kt`
+
+```kotlin
+package com.frikimusic.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.frikimusic.data.model.Song
+
+@Composable
+fun SongItem(
+    song: Song,
+    isPlaying: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isPlaying)
+                MaterialTheme.colorScheme.primaryContainer
+            else
+                MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AsyncImage(
+                model = song.thumbnailUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = song.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "🎤 ${song.artist}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (isPlaying) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = "Reproduciendo",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = "Reproducir",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/ui/screens/PlayerScreen.kt`
+
+```kotlin
+package com.frikimusic.ui.screens
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil3.compose.AsyncImage
+import com.frikimusic.data.model.Song
+import com.frikimusic.ui.viewmodel.PlayerViewModel
+import kotlinx.coroutines.launch
+
+@Composable
+fun PlayerScreen(
+    song: Song,
+    onBack: () -> Unit,
+    viewModel: PlayerViewModel = hiltViewModel()
+) {
+    val isPlaying by viewModel.isPlaying.collectAsState()
+    val progress by viewModel.progress.collectAsState()
+    val duration by viewModel.duration.collectAsState()
+    val showLyrics by viewModel.showLyrics.collectAsState()
+    val lyrics by viewModel.lyrics.collectAsState()
+    val currentLyricIndex by viewModel.currentLyricIndex.collectAsState()
+    val isLoadingLyrics by viewModel.isLoadingLyrics.collectAsState()
+
+     
+     
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                            MaterialTheme.colorScheme.background,
+                            MaterialTheme.colorScheme.background
+                        )
+                    )
+                )
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .systemBarsPadding()
+        ) {
+             
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = "Cerrar",
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+
+                Text(
+                    text = "REPRODUCIENDO AHORA",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                IconButton(onClick = { }) {
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = "Más"
+                    )
+                }
+            }
+
+             
+            AnimatedContent(
+                targetState = showLyrics,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(400)) togetherWith
+                            fadeOut(animationSpec = tween(400))
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) { showingLyrics ->
+                if (showingLyrics) {
+                    LyricsView(
+                        lyrics = lyrics,
+                        currentIndex = currentLyricIndex,
+                        isLoading = isLoadingLyrics,
+                        onRetry = { viewModel.retryLyrics() },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    PlayerContent(
+                        song = song,
+                        isPlaying = isPlaying,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+
+             
+            PlayerBottomControls(
+                isPlaying = isPlaying,
+                showLyrics = showLyrics,
+                hasLyrics = lyrics.isNotEmpty(),
+                isLoadingLyrics = isLoadingLyrics,
+                onTogglePlay = viewModel::togglePlayPause,
+                onToggleLyrics = viewModel::toggleLyrics,
+                progress = progress,
+                duration = duration,
+                onSeek = viewModel::seekTo
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerContent(
+    song: Song,
+    isPlaying: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        val scale by animateFloatAsState(
+            targetValue = if (isPlaying) 1f else 0.95f,
+            animationSpec = tween(800, easing = EaseOutCubic),
+            label = "coverScale"
+        )
+
+        AsyncImage(
+            model = song.thumbnailUrl,
+            contentDescription = song.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(280.dp)
+                .scale(scale)
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        )
+
+        Spacer(modifier = Modifier.height(40.dp))
+
+        Text(
+            text = song.title,
+            style = MaterialTheme.typography.headlineSmall,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = song.artist,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun LyricsView(
+    lyrics: List<com.frikimusic.data.model.LyricsLine>,
+    currentIndex: Int,
+    isLoading: Boolean,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(currentIndex) {
+        if (currentIndex >= 0) {
+            coroutineScope.launch {
+                listState.animateScrollToItem(
+                    index = currentIndex,
+                    scrollOffset = -200
+                )
+            }
+        }
+    }
+
+    Box(modifier = modifier) {
+        when {
+            isLoading -> {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+            lyrics.isEmpty() -> {
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "No hay letras disponibles 😕",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    TextButton(onClick = onRetry) {
+                        Text("Reintentar")
+                    }
+                }
+            }
+            else -> {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(vertical = 240.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    itemsIndexed(lyrics) { index, line ->
+                        val isCurrent = index == currentIndex
+                        val isPast = index < currentIndex
+
+                        val alpha by animateFloatAsState(
+                            targetValue = when {
+                                isCurrent -> 1f
+                                isPast -> 0.4f
+                                else -> 0.25f
+                            },
+                            animationSpec = tween(400),
+                            label = "lyricAlpha"
+                        )
+
+                        val scale by animateFloatAsState(
+                            targetValue = if (isCurrent) 1.15f else 1f,
+                            animationSpec = spring(dampingRatio = 0.6f, stiffness = 300f),
+                            label = "lyricScale"
+                        )
+
+                        val color by animateColorAsState(
+                            targetValue = if (isCurrent)
+                                MaterialTheme.colorScheme.primary
+                            else
+                                MaterialTheme.colorScheme.onSurface,
+                            animationSpec = tween(400),
+                            label = "lyricColor"
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 32.dp, vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = line.text,
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontSize = if (isCurrent) 24.sp else 20.sp
+                                ),
+                                color = color.copy(alpha = alpha),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.scale(scale),
+                                maxLines = 3
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerSeekBar(
+    progress: Long,
+    duration: Long,
+    onSeek: (Long) -> Unit
+) {
+    val progressFloat = if (duration > 0) progress.toFloat() / duration.toFloat() else 0f
+
+    Column {
+        Slider(
+            value = progressFloat,
+            onValueChange = { onSeek((it * duration).toLong()) },
+            modifier = Modifier.fillMaxWidth(),
+            colors = SliderDefaults.colors(
+                thumbColor = MaterialTheme.colorScheme.primary,
+                activeTrackColor = MaterialTheme.colorScheme.primary,
+                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = formatTime(progress),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = formatTime(duration),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerBottomControls(
+    isPlaying: Boolean,
+    showLyrics: Boolean,
+    hasLyrics: Boolean,
+    isLoadingLyrics: Boolean,
+    onTogglePlay: () -> Unit,
+    onToggleLyrics: () -> Unit,
+    progress: Long,
+    duration: Long,
+    onSeek: (Long) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 16.dp)
+    ) {
+        PlayerSeekBar(
+            progress = progress,
+            duration = duration,
+            onSeek = onSeek
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { }) {
+                Icon(Icons.Default.Shuffle, contentDescription = "Aleatorio")
+            }
+
+            IconButton(onClick = { }) {
+                Icon(
+                    imageVector = Icons.Default.SkipPrevious,
+                    contentDescription = "Anterior",
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+
+            FilledIconButton(
+                onClick = onTogglePlay,
+                modifier = Modifier.size(64.dp),
+                shape = CircleShape,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary
+                )
+            ) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                    modifier = Modifier.size(32.dp),
+                    tint = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+
+            IconButton(onClick = { }) {
+                Icon(
+                    imageVector = Icons.Default.SkipNext,
+                    contentDescription = "Siguiente",
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+
+             
+            IconButton(onClick = onToggleLyrics) {
+                Icon(
+                    imageVector = Icons.Default.Mic,
+                    contentDescription = "Letras",
+                    tint = when {
+                        isLoadingLyrics -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                        showLyrics -> MaterialTheme.colorScheme.primary
+                        hasLyrics -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+                    }
+                )
+            }
+        }
+    }
+}
+
+private fun formatTime(ms: Long): String {
+    val totalSeconds = ms / 1000
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+    return "%02d:%02d".format(minutes, seconds)
+}
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/ui/screens/SearchScreen.kt`
+
+```kotlin
+package com.frikimusic.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.frikimusic.ui.components.MiniPlayer
+import com.frikimusic.ui.components.SearchBar
+import com.frikimusic.ui.components.SongItem
+import com.frikimusic.ui.viewmodel.SearchViewModel
+
+@Composable
+fun SearchScreen(
+    modifier: Modifier = Modifier,
+    viewModel: SearchViewModel = hiltViewModel()
+) {
+    var playerSong by remember { mutableStateOf<com.frikimusic.data.model.Song?>(null) }
+    val query by viewModel.searchQuery.collectAsState()
+    val results by viewModel.searchResults.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val currentSong by viewModel.currentSong.collectAsState()
+    val isPlaying by viewModel.isPlaying.collectAsState()
+
+    playerSong?.let { song ->
+        PlayerScreen(song = song, onBack = { playerSong = null })
+        return
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp)
+        ) {
+            Text(
+                text = "🎵 Frikimusic",
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+
+            SearchBar(
+                query = query,
+                onQueryChange = viewModel::onSearchQueryChange,
+                onSearch = viewModel::performSearch,
+                placeholder = "🔍 Busca canciones, artistas..."
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            when {
+                isLoading -> {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+
+                results.isEmpty() && query.isNotEmpty() -> {
+                    Text(
+                        text = "😕 No se encontraron resultados para '$query'",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(top = 32.dp)
+                    )
+                }
+
+                results.isEmpty() -> {
+                    Text(
+                        text = "👋 Escribe algo y toca 🔍 para buscar música",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 32.dp)
+                    )
+                }
+
+                else -> {
+                    Text(
+                        text = "🎧 ${results.size} resultados",
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(items = results, key = { it.id }) { song ->
+                            SongItem(
+                                song = song,
+                                isPlaying = currentSong?.id == song.id && isPlaying,
+                                onClick = { viewModel.playSong(song) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        currentSong?.let { song ->
+            MiniPlayer(
+                song = song,
+                isPlaying = isPlaying,
+                onPlayPause = viewModel::togglePlayPause,
+                onClick = { playerSong = song },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+    }
+}
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/ui/theme/Color.kt`
+
+```kotlin
+package com.frikimusic.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val Purple80 = Color(0xFFD0BCFF)
+val PurpleGrey80 = Color(0xFFCCC2DC)
+val Pink80 = Color(0xFFEFB8C8)
+
+val Purple40 = Color(0xFF6650a4)
+val PurpleGrey40 = Color(0xFF625b71)
+val Pink40 = Color(0xFF7D5260)
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/ui/theme/Theme.kt`
+
+```kotlin
+package com.frikimusic.ui.theme
+
+import android.app.Activity
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+
+private val DarkColorScheme = darkColorScheme(
+    primary = Purple80,
+    secondary = PurpleGrey80,
+    tertiary = Pink80
+)
+
+private val LightColorScheme = lightColorScheme(
+    primary = Purple40,
+    secondary = PurpleGrey40,
+    tertiary = Pink40
+)
+
+@Composable
+fun FrikimusicTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = true,
+    content: @Composable () -> Unit
+) {
+    val colorScheme = when {
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            val context = LocalContext.current
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        darkTheme -> DarkColorScheme
+        else -> LightColorScheme
+    }
+
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        val window = (view.context as Activity).window
+        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+    }
+
+    MaterialTheme(
+        colorScheme = colorScheme,
+        typography = Typography,
+        content = content
+    )
+}
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/ui/theme/Type.kt`
+
+```kotlin
+package com.frikimusic.ui.theme
+
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+
+val Typography = Typography(
+    bodyLarge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+        letterSpacing = 0.5.sp
+    )
+)
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/ui/viewmodel/PlayerViewModel.kt`
+
+```kotlin
+package com.frikimusic.ui.viewmodel
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.frikimusic.data.model.LyricsLine
+import com.frikimusic.data.model.Song
+import com.frikimusic.data.repository.LyricsRepository
+import com.frikimusic.data.repository.MusicRepository
+import com.frikimusic.player.MusicPlayer
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class PlayerViewModel @Inject constructor(
+    private val musicRepository: MusicRepository,
+    private val lyricsRepository: LyricsRepository,
+    val musicPlayer: MusicPlayer
+) : ViewModel() {
+
+    companion object {
+        const val TAG = "Frikimusic"
+    }
+
+    val currentSong = musicPlayer.currentSong
+    val isPlaying = musicPlayer.isPlaying
+    val progress = musicPlayer.progress
+    val duration = musicPlayer.duration
+
+    private val _lyrics = MutableStateFlow<List<LyricsLine>>(emptyList())
+    val lyrics: StateFlow<List<LyricsLine>> = _lyrics.asStateFlow()
+
+    private val _currentLyricIndex = MutableStateFlow(-1)
+    val currentLyricIndex: StateFlow<Int> = _currentLyricIndex.asStateFlow()
+
+    private val _showLyrics = MutableStateFlow(false)
+    val showLyrics: StateFlow<Boolean> = _showLyrics.asStateFlow()
+
+    private val _isLoadingLyrics = MutableStateFlow(false)
+    val isLoadingLyrics: StateFlow<Boolean> = _isLoadingLyrics.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            while (true) {
+                musicPlayer.updateProgress()
+                updateCurrentLyric()
+                kotlinx.coroutines.delay(200)
+            }
+        }
+
+        viewModelScope.launch {
+            currentSong.collect { song ->
+                song?.let {
+                    _lyrics.value = emptyList()
+                    _currentLyricIndex.value = -1
+                    fetchLyrics(it)
+                }
+            }
+        }
+    }
+
+    private fun fetchLyrics(song: Song) {
+        viewModelScope.launch {
+            _isLoadingLyrics.value = true
+            try {
+                val result = lyricsRepository.getLyrics(
+                    title = song.title,
+                    artist = song.artist
+                )
+                _lyrics.value = result?.syncedLyrics ?: emptyList()
+                Log.d(TAG, "Lyrics cargados: ${_lyrics.value.size} líneas")
+            } catch (e: Exception) {
+                Log.e(TAG, "Error cargando lyrics", e)
+                _lyrics.value = emptyList()
+            } finally {
+                _isLoadingLyrics.value = false
+            }
+        }
+    }
+
+    fun retryLyrics() {
+        currentSong.value?.let { fetchLyrics(it) }
+    }
+
+    private fun updateCurrentLyric() {
+        val currentMs = progress.value
+        val lines = _lyrics.value
+        if (lines.isEmpty()) return
+
+        val index = lines.indexOfLast { it.timeMs <= currentMs }
+        if (index != _currentLyricIndex.value) {
+            _currentLyricIndex.value = index
+        }
+    }
+
+    fun toggleLyrics() {
+        _showLyrics.value = !_showLyrics.value
+    }
+
+    fun togglePlayPause() {
+        musicPlayer.togglePlayPause()
+    }
+
+    fun seekTo(position: Long) {
+        musicPlayer.seekTo(position)
+    }
+
+     
+    fun playSong(song: Song) {
+        if (musicPlayer.currentSong.value?.id == song.id) {
+            Log.d(TAG, "Ya reproduciendo ${song.title}, ignorando duplicado")
+            return
+        }
+        Log.d(TAG, "PlayerViewModel reproduciendo: ${song.title}")
+        viewModelScope.launch {
+            try {
+                val streamUrl = musicRepository.getAudioStreamUrl(song.videoId)
+                if (streamUrl != null) {
+                    musicPlayer.playSong(song, streamUrl)
+                } else {
+                    Log.e(TAG, "No se pudo obtener stream")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error reproduciendo", e)
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+    }
+}
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/ui/viewmodel/SearchViewModel.kt`
+
+```kotlin
+package com.frikimusic.ui.viewmodel
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.frikimusic.data.model.Song
+import com.frikimusic.data.repository.MusicRepository
+import com.frikimusic.player.MusicPlayer
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@OptIn(FlowPreview::class)
+@HiltViewModel
+class SearchViewModel @Inject constructor(
+    private val repository: MusicRepository,
+    private val musicPlayer: MusicPlayer
+) : ViewModel() {
+
+    companion object {
+        const val TAG = "Frikimusic"
+    }
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _searchResults = MutableStateFlow<List<Song>>(emptyList())
+    val searchResults: StateFlow<List<Song>> = _searchResults.asStateFlow()
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    val currentSong = musicPlayer.currentSong
+    val isPlaying = musicPlayer.isPlaying
+    val progress = musicPlayer.progress
+    val duration = musicPlayer.duration
+
+    init {
+        viewModelScope.launch {
+            _searchQuery
+                .debounce(600)
+                .filter { it.length >= 2 }
+                .distinctUntilChanged()
+                .collect { query ->
+                    Log.d(TAG, "Debounce disparado con query: $query")
+                    performSearchInternal(query)
+                }
+        }
+
+        viewModelScope.launch {
+            while (true) {
+                musicPlayer.updateProgress()
+                kotlinx.coroutines.delay(500)
+            }
+        }
+    }
+
+    fun onSearchQueryChange(query: String) {
+        Log.d(TAG, "Query cambiada a: $query")
+        _searchQuery.value = query
+        if (query.isEmpty()) {
+            _searchResults.value = emptyList()
+        }
+    }
+
+    fun performSearch() {
+        val query = _searchQuery.value
+        Log.d(TAG, "Búsqueda manual con query: $query")
+        if (query.length >= 2) {
+            viewModelScope.launch {
+                performSearchInternal(query)
+            }
+        }
+    }
+
+    private suspend fun performSearchInternal(query: String) {
+        Log.d(TAG, "Ejecutando búsqueda interna para: $query")
+        _isLoading.value = true
+        try {
+            val result = repository.search(query)
+            Log.d(TAG, "Búsqueda completada. Resultados: ${result.songs.size}")
+            _searchResults.value = result.songs
+        } catch (e: Exception) {
+            Log.e(TAG, "Error en búsqueda", e)
+            _searchResults.value = emptyList()
+        } finally {
+            _isLoading.value = false
+        }
+    }
+
+    fun playSong(song: Song) {
+        Log.d(TAG, "Reproduciendo: ${song.title} (videoId: ${song.videoId})")
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                val streamUrl = repository.getAudioStreamUrl(song.videoId)
+                Log.d(TAG, "Stream URL obtenida: ${streamUrl != null}")
+                if (streamUrl != null) {
+                    musicPlayer.playSong(song, streamUrl)
+                } else {
+                    Log.e(TAG, "No se pudo obtener URL de stream")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error reproduciendo", e)
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun togglePlayPause() {
+        musicPlayer.togglePlayPause()
+    }
+
+    fun seekTo(position: Long) {
+        musicPlayer.seekTo(position)
+    }
+
+}
+
+```
+
+---
+
+## 📁 `app/src/main/java/com/frikimusic/utils/Constants.kt`
+
+```kotlin
+package com.frikimusic.utils
+
+object Constants {
+    const val TAG = "Frikimusic"
+    const val SEARCH_DEBOUNCE_MS = 400L
+    const val MIN_QUERY_LENGTH = 2
+}
+
+```
+
+---
+
+## 📁 `app/src/main/res/drawable/ic_launcher_background.xml`
+
+```xml
+﻿<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FF6200EE"
+        android:pathData="M0,0h108v108h-108z" />
+</vector>
+
+```
+
+---
+
+## 📁 `app/src/main/res/drawable/ic_launcher_foreground.xml`
+
+```xml
+﻿<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108"
+    android:tint="#FFFFFF">
+    <group android:scaleX="2.5"
+        android:scaleY="2.5"
+        android:translateX="22"
+        android:translateY="22">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3h-6z" />
+    </group>
+</vector>
+
+```
+
+---
+
+## 📁 `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`
+
+```xml
+﻿<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
+
+```
+
+---
+
+## 📁 `app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml`
+
+```xml
+﻿<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
+
+```
+
+---
+
+## 📁 `app/src/main/res/values/colors.xml`
+
+```xml
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="ic_launcher_background">#FF6200EE</color>
+</resources>
+
+```
+
+---
+
+## 📁 `app/src/main/res/values/strings.xml`
+
+```xml
+<resources>
+    <string name="app_name">Frikimusic</string>
+</resources>
+
+```
+
+---
+
+## 📁 `app/src/main/res/values/themes.xml`
+
+```xml
+﻿<resources>
+    <style name="Theme.Frikimusic" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
+
+```
+
+---
+

@@ -1,0 +1,645 @@
+<Application x:Class="FrikiMusic.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib"
+             xmlns:conv="clr-namespace:FrikiMusic.Converters"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+
+            <conv:IndexToRankConverter x:Key="IndexToRankConverter" />
+
+             
+
+
+
+
+            <Color x:Key="BgDarkColor">#131211</Color>
+            <Color x:Key="BgPanelColor">#1A1917</Color>
+            <Color x:Key="HoverColor">#211F1C</Color>
+            <Color x:Key="DividerColor">#2B2926</Color>
+            <Color x:Key="AccentColor">#C97D3E</Color>
+            <Color x:Key="TextPrimaryColor">#EDEAE2</Color>
+            <Color x:Key="TextSecondaryColor">#84807A</Color>
+
+            <SolidColorBrush x:Key="BgDarkBrush" Color="{StaticResource BgDarkColor}" />
+            <SolidColorBrush x:Key="BgPanelBrush" Color="{StaticResource BgPanelColor}" />
+            <SolidColorBrush x:Key="HoverBrush" Color="{StaticResource HoverColor}" />
+            <SolidColorBrush x:Key="DividerBrush" Color="{StaticResource DividerColor}" />
+            <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
+
+             
+
+            <FontFamily x:Key="DisplayFont">Bahnschrift SemiBold</FontFamily>
+            <FontFamily x:Key="BodyFont">Segoe UI</FontFamily>
+            <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
+
+            <Style TargetType="ScrollBar">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Width" Value="6" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollBar">
+                            <Grid Background="Transparent">
+                                <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" />
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" />
+                                    </Track.IncreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb>
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Border Background="{DynamicResource DividerBrush}" CornerRadius="3" />
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+             
+            <Style x:Key="GhostButton" TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
+             
+
+
+
+            <Style x:Key="CloseButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bg" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bg" Property="Background" Value="#C0392B" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+             
+
+
+
+
+            <Style x:Key="SecondaryTransportButton" TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bg" Background="{TemplateBinding Background}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bg" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+             
+
+            <Style x:Key="TransportButton" TargetType="Button">
+                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                <Setter Property="Width" Value="42" />
+                <Setter Property="Height" Value="42" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Ellipse x:Name="Circle" Fill="{TemplateBinding Background}" />
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Circle" Property="Opacity" Value="0.88" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+             
+
+
+
+            <Style x:Key="SolidPillButton" TargetType="Button">
+                <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource BgDarkBrush}" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="999"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bg" Property="Opacity" Value="0.88" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+             
+
+
+            <Style x:Key="CircleIconButton" TargetType="Button">
+                <Setter Property="Background" Value="{DynamicResource BgPanelBrush}" />
+                <Setter Property="Width" Value="44" />
+                <Setter Property="Height" Value="44" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid>
+                                <Ellipse x:Name="Circle" Fill="{TemplateBinding Background}" />
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Circle" Property="Fill" Value="{DynamicResource HoverBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style TargetType="TextBox">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                <Setter Property="CaretBrush" Value="{DynamicResource TextPrimaryBrush}" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="0,6" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
+            </Style>
+
+             
+            <DropShadowEffect x:Key="PanelShadowEffect" Color="#000000" BlurRadius="24" ShadowDepth="6" Opacity="0.55" Direction="270" />
+
+             
+
+
+
+            <Style TargetType="ContextMenu">
+                <Setter Property="Background" Value="{DynamicResource BgPanelBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Padding" Value="6" />
+                <Setter Property="HasDropShadow" Value="False" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ContextMenu">
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10"
+                                    Padding="{TemplateBinding Padding}" Effect="{DynamicResource PanelShadowEffect}"
+                                    MinWidth="170">
+                                <StackPanel IsItemsHost="True" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style TargetType="MenuItem">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                <Setter Property="FontFamily" Value="{StaticResource BodyFont}" />
+                <Setter Property="FontSize" Value="12.5" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="MenuItem">
+                            <Border x:Name="Bg" Background="Transparent" CornerRadius="6" Padding="12,9" Margin="0,1">
+                                <ContentPresenter x:Name="HeaderPresenter" ContentSource="Header" VerticalAlignment="Center"
+                                                   RecognizesAccessKey="False" TextElement.Foreground="{TemplateBinding Foreground}" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsHighlighted" Value="True">
+                                    <Setter TargetName="Bg" Property="Background" Value="#14FFFFFF" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                    <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+                                    <Setter Property="FontSize" Value="10.5" />
+                                    <Setter TargetName="Bg" Property="Padding" Value="12,4,12,10" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style TargetType="Separator">
+                <Setter Property="Background" Value="{DynamicResource DividerBrush}" />
+                <Setter Property="Height" Value="1" />
+                <Setter Property="Margin" Value="4,6" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Separator">
+                            <Border Height="1" Background="{TemplateBinding Background}" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+             
+            <Style x:Key="FlatSlider" TargetType="Slider">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Height" Value="16" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Slider">
+                            <Grid VerticalAlignment="Center">
+                                <Track x:Name="PART_Track">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="Slider.DecreaseLarge" Background="Transparent" BorderThickness="0">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="RepeatButton">
+                                                    <Border Height="2" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="Slider.IncreaseLarge" Background="Transparent" BorderThickness="0">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="RepeatButton">
+                                                    <Border Height="2" Background="{DynamicResource DividerBrush}" VerticalAlignment="Center" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.IncreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb Width="10" Height="10">
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Ellipse Fill="{DynamicResource TextPrimaryBrush}" />
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+             
+
+            <Style x:Key="PlayerSliderStandard" TargetType="Slider">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Height" Value="16" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Slider">
+                            <Grid VerticalAlignment="Center">
+                                <Track x:Name="PART_Track">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="Slider.DecreaseLarge" Background="Transparent" BorderThickness="0">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="RepeatButton">
+                                                    <Border Height="2" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="Slider.IncreaseLarge" Background="Transparent" BorderThickness="0">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="RepeatButton">
+                                                    <Border Height="2" Background="{DynamicResource DividerBrush}" VerticalAlignment="Center" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.IncreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb Width="10" Height="10">
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Ellipse Fill="{DynamicResource TextPrimaryBrush}" />
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="PlayerSliderThick" TargetType="Slider">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Height" Value="20" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Slider">
+                            <Grid VerticalAlignment="Center">
+                                <Track x:Name="PART_Track">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="Slider.DecreaseLarge" Background="Transparent" BorderThickness="0">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="RepeatButton">
+                                                    <Border Height="6" CornerRadius="3" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="Slider.IncreaseLarge" Background="Transparent" BorderThickness="0">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="RepeatButton">
+                                                    <Border Height="6" CornerRadius="3" Background="{DynamicResource DividerBrush}" VerticalAlignment="Center" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.IncreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb Width="16" Height="16">
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Ellipse Fill="{DynamicResource TextPrimaryBrush}" />
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="PlayerSliderSimple" TargetType="Slider">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Height" Value="16" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Slider">
+                            <Grid VerticalAlignment="Center">
+                                <Track x:Name="PART_Track">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="Slider.DecreaseLarge" Background="Transparent" BorderThickness="0">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="RepeatButton">
+                                                    <Border Height="1" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="Slider.IncreaseLarge" Background="Transparent" BorderThickness="0">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="RepeatButton">
+                                                    <Border Height="1" Background="{DynamicResource DividerBrush}" VerticalAlignment="Center" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.IncreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb x:Name="SimpleThumb" Width="9" Height="9" Opacity="0">
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Ellipse Fill="{DynamicResource TextPrimaryBrush}" />
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                </Track>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="SimpleThumb" Property="Opacity" Value="1" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="PlayerSliderWavy" TargetType="Slider">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Height" Value="16" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Slider">
+                            <Grid VerticalAlignment="Center">
+                                <Track x:Name="PART_Track">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="Slider.DecreaseLarge" Background="Transparent" BorderThickness="0">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="RepeatButton">
+                                                     
+
+
+                                                    <Grid ClipToBounds="True" Height="12" VerticalAlignment="Center">
+                                                        <Path Stroke="{DynamicResource AccentBrush}" StrokeThickness="2"
+                                                              HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                              Data="M0,6.00 L2,7.75 L4,9.03 L6,9.50 L8,9.03 L10,7.75 L12,6.00 L14,4.25 L16,2.97 L18,2.50 L20,2.97 L22,4.25 L24,6.00 L26,7.75 L28,9.03 L30,9.50 L32,9.03 L34,7.75 L36,6.00 L38,4.25 L40,2.97 L42,2.50 L44,2.97 L46,4.25 L48,6.00 L50,7.75 L52,9.03 L54,9.50 L56,9.03 L58,7.75 L60,6.00 L62,4.25 L64,2.97 L66,2.50 L68,2.97 L70,4.25 L72,6.00 L74,7.75 L76,9.03 L78,9.50 L80,9.03 L82,7.75 L84,6.00 L86,4.25 L88,2.97 L90,2.50 L92,2.97 L94,4.25 L96,6.00 L98,7.75 L100,9.03 L102,9.50 L104,9.03 L106,7.75 L108,6.00 L110,4.25 L112,2.97 L114,2.50 L116,2.97 L118,4.25 L120,6.00 L122,7.75 L124,9.03 L126,9.50 L128,9.03 L130,7.75 L132,6.00 L134,4.25 L136,2.97 L138,2.50 L140,2.97 L142,4.25 L144,6.00 L146,7.75 L148,9.03 L150,9.50 L152,9.03 L154,7.75 L156,6.00 L158,4.25 L160,2.97 L162,2.50 L164,2.97 L166,4.25 L168,6.00 L170,7.75 L172,9.03 L174,9.50 L176,9.03 L178,7.75 L180,6.00 L182,4.25 L184,2.97 L186,2.50 L188,2.97 L190,4.25 L192,6.00 L194,7.75 L196,9.03 L198,9.50 L200,9.03 L202,7.75 L204,6.00 L206,4.25 L208,2.97 L210,2.50 L212,2.97 L214,4.25 L216,6.00 L218,7.75 L220,9.03 L222,9.50 L224,9.03 L226,7.75 L228,6.00 L230,4.25 L232,2.97 L234,2.50 L236,2.97 L238,4.25 L240,6.00 L242,7.75 L244,9.03 L246,9.50 L248,9.03 L250,7.75 L252,6.00 L254,4.25 L256,2.97 L258,2.50 L260,2.97 L262,4.25 L264,6.00 L266,7.75 L268,9.03 L270,9.50 L272,9.03 L274,7.75 L276,6.00 L278,4.25 L280,2.97 L282,2.50 L284,2.97 L286,4.25 L288,6.00 L290,7.75 L292,9.03 L294,9.50 L296,9.03 L298,7.75 L300,6.00 L302,4.25 L304,2.97 L306,2.50 L308,2.97 L310,4.25 L312,6.00 L314,7.75 L316,9.03 L318,9.50 L320,9.03 L322,7.75 L324,6.00 L326,4.25 L328,2.97 L330,2.50 L332,2.97 L334,4.25 L336,6.00 L338,7.75 L340,9.03 L342,9.50 L344,9.03 L346,7.75 L348,6.00 L350,4.25 L352,2.97 L354,2.50 L356,2.97 L358,4.25 L360,6.00 L362,7.75 L364,9.03 L366,9.50 L368,9.03 L370,7.75 L372,6.00 L374,4.25 L376,2.97 L378,2.50 L380,2.97 L382,4.25 L384,6.00 L386,7.75 L388,9.03 L390,9.50 L392,9.03 L394,7.75 L396,6.00 L398,4.25 L400,2.97 L402,2.50 L404,2.97 L406,4.25 L408,6.00 L410,7.75 L412,9.03 L414,9.50 L416,9.03 L418,7.75 L420,6.00 L422,4.25 L424,2.97 L426,2.50 L428,2.97 L430,4.25 L432,6.00 L434,7.75 L436,9.03 L438,9.50 L440,9.03 L442,7.75 L444,6.00 L446,4.25 L448,2.97 L450,2.50 L452,2.97 L454,4.25 L456,6.00 L458,7.75 L460,9.03 L462,9.50 L464,9.03 L466,7.75 L468,6.00 L470,4.25 L472,2.97 L474,2.50 L476,2.97 L478,4.25 L480,6.00 L482,7.75 L484,9.03 L486,9.50 L488,9.03 L490,7.75 L492,6.00 L494,4.25 L496,2.97 L498,2.50 L500,2.97 L502,4.25 L504,6.00 L506,7.75 L508,9.03 L510,9.50 L512,9.03 L514,7.75 L516,6.00 L518,4.25 L520,2.97 L522,2.50 L524,2.97 L526,4.25 L528,6.00 L530,7.75 L532,9.03 L534,9.50 L536,9.03 L538,7.75 L540,6.00 L542,4.25 L544,2.97 L546,2.50 L548,2.97 L550,4.25 L552,6.00 L554,7.75 L556,9.03 L558,9.50 L560,9.03 L562,7.75 L564,6.00 L566,4.25 L568,2.97 L570,2.50 L572,2.97 L574,4.25 L576,6.00 L578,7.75 L580,9.03 L582,9.50 L584,9.03 L586,7.75 L588,6.00 L590,4.25 L592,2.97 L594,2.50 L596,2.97 L598,4.25 L600,6.00 L602,7.75 L604,9.03 L606,9.50 L608,9.03 L610,7.75 L612,6.00 L614,4.25 L616,2.97 L618,2.50 L620,2.97 L622,4.25 L624,6.00 L626,7.75 L628,9.03 L630,9.50 L632,9.03 L634,7.75 L636,6.00 L638,4.25 L640,2.97 L642,2.50 L644,2.97 L646,4.25 L648,6.00 L650,7.75 L652,9.03 L654,9.50 L656,9.03 L658,7.75 L660,6.00 L662,4.25 L664,2.97 L666,2.50 L668,2.97 L670,4.25 L672,6.00 L674,7.75 L676,9.03 L678,9.50 L680,9.03 L682,7.75 L684,6.00 L686,4.25 L688,2.97 L690,2.50 L692,2.97 L694,4.25 L696,6.00 L698,7.75 L700,9.03 L702,9.50 L704,9.03 L706,7.75 L708,6.00 L710,4.25 L712,2.97 L714,2.50 L716,2.97 L718,4.25 L720,6.00 L722,7.75 L724,9.03 L726,9.50 L728,9.03 L730,7.75 L732,6.00 L734,4.25 L736,2.97 L738,2.50 L740,2.97 L742,4.25 L744,6.00 L746,7.75 L748,9.03 L750,9.50 L752,9.03 L754,7.75 L756,6.00 L758,4.25 L760,2.97 L762,2.50 L764,2.97 L766,4.25 L768,6.00 L770,7.75 L772,9.03 L774,9.50 L776,9.03 L778,7.75 L780,6.00 L782,4.25 L784,2.97 L786,2.50 L788,2.97 L790,4.25 L792,6.00 L794,7.75 L796,9.03 L798,9.50 L800,9.03 L802,7.75 L804,6.00 L806,4.25 L808,2.97 L810,2.50 L812,2.97 L814,4.25 L816,6.00 L818,7.75 L820,9.03 L822,9.50 L824,9.03 L826,7.75 L828,6.00 L830,4.25 L832,2.97 L834,2.50 L836,2.97 L838,4.25 L840,6.00 L842,7.75 L844,9.03 L846,9.50 L848,9.03 L850,7.75 L852,6.00 L854,4.25 L856,2.97 L858,2.50 L860,2.97 L862,4.25 L864,6.00 L866,7.75 L868,9.03 L870,9.50 L872,9.03 L874,7.75 L876,6.00 L878,4.25 L880,2.97 L882,2.50 L884,2.97 L886,4.25 L888,6.00 L890,7.75 L892,9.03 L894,9.50 L896,9.03 L898,7.75 L900,6.00 L902,4.25 L904,2.97 L906,2.50 L908,2.97 L910,4.25 L912,6.00 L914,7.75 L916,9.03 L918,9.50 L920,9.03 L922,7.75 L924,6.00 L926,4.25 L928,2.97 L930,2.50 L932,2.97 L934,4.25 L936,6.00 L938,7.75 L940,9.03 L942,9.50 L944,9.03 L946,7.75 L948,6.00 L950,4.25 L952,2.97 L954,2.50 L956,2.97 L958,4.25 L960,6.00 L962,7.75 L964,9.03 L966,9.50 L968,9.03 L970,7.75 L972,6.00 L974,4.25 L976,2.97 L978,2.50 L980,2.97 L982,4.25 L984,6.00 L986,7.75 L988,9.03 L990,9.50 L992,9.03 L994,7.75 L996,6.00 L998,4.25 L1000,2.97 L1002,2.50 L1004,2.97 L1006,4.25 L1008,6.00 L1010,7.75 L1012,9.03 L1014,9.50 L1016,9.03 L1018,7.75 L1020,6.00 L1022,4.25 L1024,2.97 L1026,2.50 L1028,2.97 L1030,4.25 L1032,6.00 L1034,7.75 L1036,9.03 L1038,9.50 L1040,9.03 L1042,7.75 L1044,6.00 L1046,4.25 L1048,2.97 L1050,2.50 L1052,2.97 L1054,4.25 L1056,6.00 L1058,7.75 L1060,9.03 L1062,9.50 L1064,9.03 L1066,7.75 L1068,6.00 L1070,4.25 L1072,2.97 L1074,2.50 L1076,2.97 L1078,4.25 L1080,6.00 L1082,7.75 L1084,9.03 L1086,9.50 L1088,9.03 L1090,7.75 L1092,6.00 L1094,4.25 L1096,2.97 L1098,2.50 L1100,2.97 L1102,4.25 L1104,6.00 L1106,7.75 L1108,9.03 L1110,9.50 L1112,9.03 L1114,7.75 L1116,6.00 L1118,4.25 L1120,2.97 L1122,2.50 L1124,2.97 L1126,4.25 L1128,6.00 L1130,7.75 L1132,9.03 L1134,9.50 L1136,9.03 L1138,7.75 L1140,6.00 L1142,4.25 L1144,2.97 L1146,2.50 L1148,2.97 L1150,4.25 L1152,6.00 L1154,7.75 L1156,9.03 L1158,9.50 L1160,9.03 L1162,7.75 L1164,6.00 L1166,4.25 L1168,2.97 L1170,2.50 L1172,2.97 L1174,4.25 L1176,6.00 L1178,7.75 L1180,9.03 L1182,9.50 L1184,9.03 L1186,7.75 L1188,6.00 L1190,4.25 L1192,2.97 L1194,2.50 L1196,2.97 L1198,4.25 L1200,6.00 L1202,7.75 L1204,9.03 L1206,9.50 L1208,9.03 L1210,7.75 L1212,6.00 L1214,4.25 L1216,2.97 L1218,2.50 L1220,2.97 L1222,4.25 L1224,6.00 L1226,7.75 L1228,9.03 L1230,9.50 L1232,9.03 L1234,7.75 L1236,6.00 L1238,4.25 L1240,2.97 L1242,2.50 L1244,2.97 L1246,4.25 L1248,6.00 L1250,7.75 L1252,9.03 L1254,9.50 L1256,9.03 L1258,7.75 L1260,6.00 L1262,4.25 L1264,2.97 L1266,2.50 L1268,2.97 L1270,4.25 L1272,6.00 L1274,7.75 L1276,9.03 L1278,9.50 L1280,9.03 L1282,7.75 L1284,6.00 L1286,4.25 L1288,2.97 L1290,2.50 L1292,2.97 L1294,4.25 L1296,6.00 L1298,7.75 L1300,9.03 L1302,9.50 L1304,9.03 L1306,7.75 L1308,6.00 L1310,4.25 L1312,2.97 L1314,2.50 L1316,2.97 L1318,4.25 L1320,6.00 L1322,7.75 L1324,9.03 L1326,9.50 L1328,9.03 L1330,7.75 L1332,6.00 L1334,4.25 L1336,2.97 L1338,2.50 L1340,2.97 L1342,4.25 L1344,6.00 L1346,7.75 L1348,9.03 L1350,9.50 L1352,9.03 L1354,7.75 L1356,6.00 L1358,4.25 L1360,2.97 L1362,2.50 L1364,2.97 L1366,4.25 L1368,6.00 L1370,7.75 L1372,9.03 L1374,9.50 L1376,9.03 L1378,7.75 L1380,6.00 L1382,4.25 L1384,2.97 L1386,2.50 L1388,2.97 L1390,4.25 L1392,6.00 L1394,7.75 L1396,9.03 L1398,9.50 L1400,9.03 L1402,7.75 L1404,6.00 L1406,4.25 L1408,2.97 L1410,2.50 L1412,2.97 L1414,4.25 L1416,6.00 L1418,7.75 L1420,9.03 L1422,9.50 L1424,9.03 L1426,7.75 L1428,6.00 L1430,4.25 L1432,2.97 L1434,2.50 L1436,2.97 L1438,4.25 L1440,6.00 L1442,7.75 L1444,9.03 L1446,9.50 L1448,9.03 L1450,7.75 L1452,6.00 L1454,4.25 L1456,2.97 L1458,2.50 L1460,2.97 L1462,4.25 L1464,6.00 L1466,7.75 L1468,9.03 L1470,9.50 L1472,9.03 L1474,7.75 L1476,6.00 L1478,4.25 L1480,2.97 L1482,2.50 L1484,2.97 L1486,4.25 L1488,6.00 L1490,7.75 L1492,9.03 L1494,9.50 L1496,9.03 L1498,7.75 L1500,6.00 L1502,4.25 L1504,2.97 L1506,2.50 L1508,2.97 L1510,4.25 L1512,6.00 L1514,7.75 L1516,9.03 L1518,9.50 L1520,9.03 L1522,7.75 L1524,6.00 L1526,4.25 L1528,2.97 L1530,2.50 L1532,2.97 L1534,4.25 L1536,6.00 L1538,7.75 L1540,9.03 L1542,9.50 L1544,9.03 L1546,7.75 L1548,6.00 L1550,4.25 L1552,2.97 L1554,2.50 L1556,2.97 L1558,4.25 L1560,6.00 L1562,7.75 L1564,9.03 L1566,9.50 L1568,9.03 L1570,7.75 L1572,6.00 L1574,4.25 L1576,2.97 L1578,2.50 L1580,2.97 L1582,4.25 L1584,6.00 L1586,7.75 L1588,9.03 L1590,9.50 L1592,9.03 L1594,7.75 L1596,6.00 L1598,4.25 L1600,2.97">
+                                                            <Path.RenderTransform>
+                                                                <TranslateTransform X="0" />
+                                                            </Path.RenderTransform>
+                                                            <Path.Triggers>
+                                                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                                                    <BeginStoryboard>
+                                                                        <Storyboard>
+                                                                            <DoubleAnimation
+                                                                                Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                                                                From="0" To="-24" Duration="0:0:1.3"
+                                                                                RepeatBehavior="Forever" />
+                                                                        </Storyboard>
+                                                                    </BeginStoryboard>
+                                                                </EventTrigger>
+                                                            </Path.Triggers>
+                                                        </Path>
+                                                    </Grid>
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="Slider.IncreaseLarge" Background="Transparent" BorderThickness="0">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="RepeatButton">
+                                                    <Border Height="2" Background="{DynamicResource DividerBrush}" VerticalAlignment="Center" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.IncreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb Width="10" Height="10">
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Ellipse Fill="{DynamicResource TextPrimaryBrush}" />
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+             
+
+            <Style x:Key="PlayerSliderCircular" TargetType="Slider">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Height" Value="20" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Slider">
+                            <Grid VerticalAlignment="Center">
+                                <Track x:Name="PART_Track">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="Slider.DecreaseLarge" Background="Transparent" BorderThickness="0">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="RepeatButton">
+                                                    <Border Height="2" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="Slider.IncreaseLarge" Background="Transparent" BorderThickness="0">
+                                            <RepeatButton.Template>
+                                                <ControlTemplate TargetType="RepeatButton">
+                                                    <Border Height="2" Background="{DynamicResource DividerBrush}" VerticalAlignment="Center" />
+                                                </ControlTemplate>
+                                            </RepeatButton.Template>
+                                        </RepeatButton>
+                                    </Track.IncreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb Width="20" Height="20">
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Grid>
+                                                        <Ellipse Width="20" Height="20" Stroke="{DynamicResource AccentBrush}"
+                                                                 StrokeThickness="1.5" Opacity="0.5" />
+                                                        <Ellipse Width="11" Height="11" Fill="{DynamicResource AccentBrush}" />
+                                                    </Grid>
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="PlayerSliderStyle" TargetType="Slider" BasedOn="{StaticResource PlayerSliderStandard}" />
+
+            <Style x:Key="FlatListItem" TargetType="ListBoxItem">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="ItemBorder" Background="{TemplateBinding Background}"
+                                    BorderBrush="{DynamicResource DividerBrush}"
+                                    BorderThickness="0,0,0,1">
+                                <Grid>
+                                    <Rectangle x:Name="AccentBar" Width="2" HorizontalAlignment="Left"
+                                               Fill="{DynamicResource AccentBrush}" Visibility="Collapsed" />
+                                    <ContentPresenter Margin="12,10,4,10" />
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="AccentBar" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+             
+            <Style x:Key="GridCardItem" TargetType="ListBoxItem">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Padding" Value="6" />
+                <Setter Property="Margin" Value="0,0,6,10" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="ItemBorder" Background="{TemplateBinding Background}" CornerRadius="6"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <DropShadowEffect x:Key="LyricGlowEffect" Color="#FFFFFF" BlurRadius="16" ShadowDepth="0" Opacity="0.75" />
+
+             
+
+            <sys:Double x:Key="LyricsBaseFontSize">17</sys:Double>
+            <sys:Double x:Key="LyricsActiveFontSize">23</sys:Double>
+
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

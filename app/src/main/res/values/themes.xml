@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.Frikimusic" parent="android:Theme.Material.Light.NoActionBar" />
+
+     
+
+    <style name="Theme.Frikimusic.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/app_icon_classic_fg</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/app_icon_classic_bg</item>
+        <item name="postSplashScreenTheme">@style/Theme.Frikimusic</item>
+    </style>
+</resources>
