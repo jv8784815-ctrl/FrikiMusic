@@ -140,6 +140,9 @@ class AppearanceSettings private constructor(context: Context) {
     var liquidGlassEnabled by mutableStateOf(preferences.getBoolean(KEY_LIQUID_GLASS, true))
         private set
 
+    var startupAnimationEnabled by mutableStateOf(preferences.getBoolean(KEY_STARTUP_ANIMATION, true))
+        private set
+
     var highPerformanceMode by mutableStateOf(preferences.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false))
         private set
 
@@ -189,7 +192,6 @@ class AppearanceSettings private constructor(context: Context) {
     )
         private set
 
-    var showCodecOnPlayer by mutableStateOf(preferences.getBoolean(KEY_SHOW_CODEC_ON_PLAYER, false))
         private set
 
     var miniPlayerStyle by mutableStateOf(
@@ -302,6 +304,11 @@ class AppearanceSettings private constructor(context: Context) {
         preferences.edit().putBoolean(KEY_LIQUID_GLASS, value).apply()
     }
 
+    fun updateStartupAnimationEnabled(value: Boolean) {
+        startupAnimationEnabled = value
+        preferences.edit().putBoolean(KEY_STARTUP_ANIMATION, value).apply()
+    }
+
     fun updateHighPerformanceMode(value: Boolean) {
         highPerformanceMode = value
         preferences.edit().putBoolean(KEY_HIGH_PERFORMANCE_MODE, value).apply()
@@ -348,10 +355,6 @@ class AppearanceSettings private constructor(context: Context) {
         preferences.edit().putString(KEY_WIDGET_CONTENT_MODE, value.name).apply()
     }
 
-    fun updateShowCodecOnPlayer(value: Boolean) {
-        showCodecOnPlayer = value
-        preferences.edit().putBoolean(KEY_SHOW_CODEC_ON_PLAYER, value).apply()
-    }
 
     fun updateMiniPlayerStyle(value: MiniPlayerStyle) {
         miniPlayerStyle = value
@@ -395,6 +398,7 @@ class AppearanceSettings private constructor(context: Context) {
         private const val KEY_PLAYER_DESIGN = "player_design"
         private const val KEY_APP_FONT = "app_font"
         private const val KEY_LIQUID_GLASS = "liquid_glass_enabled"
+        private const val KEY_STARTUP_ANIMATION = "startup_animation_enabled"
         private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"
         private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
         private const val DEFAULT_PERFORMANCE_REFRESH_RATE = 120
@@ -405,7 +409,6 @@ class AppearanceSettings private constructor(context: Context) {
         private const val KEY_WIDGET_CORNER_RADIUS = "widget_corner_radius"
         private const val KEY_WIDGET_PROGRESS_BAR = "widget_progress_bar"
         private const val KEY_WIDGET_CONTENT_MODE = "widget_content_mode"
-        private const val KEY_SHOW_CODEC_ON_PLAYER = "show_codec_on_player"
         private const val KEY_MINI_PLAYER_STYLE = "mini_player_style"
         private const val KEY_GESTURE_SWIPE_DOWN_CLOSE = "gesture_swipe_down_close"
         private const val KEY_GESTURE_SWIPE_UP_LYRICS = "gesture_swipe_up_lyrics"

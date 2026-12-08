@@ -220,6 +220,18 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     }
+                    // Animación de inicio (estrellas que forman el logo). Se decide una sola vez por proceso
+                    // y con el valor que tenía el ajuste al abrir la app, así que activarla en Apariencia
+                    // no la dispara encima de Ajustes ni se repite al rotar la pantalla.
+                    var showStartupIntro by remember {
+                        mutableStateOf(
+                            (!com.frikimusic.ui.components.StartupIntroGate.consumed && appearance.startupAnimationEnabled)
+                                .also { com.frikimusic.ui.components.StartupIntroGate.consumed = true }
+                        )
+                    }
+                    if (showStartupIntro) {
+                        com.frikimusic.ui.components.StarLogoIntro(onFinished = { showStartupIntro = false })
+                    }
                 }
             }
         }
@@ -618,6 +630,9 @@ private fun MainScreenContent() {
             } else Scaffold(
                 modifier = Modifier.background(appBackgroundBrush),
                 containerColor = Color.Transparent,
+                // Sin insets propios: el padding superior lo aplicamos abajo igual que en el camino
+                // con Liquid Glass, para que no quede una franja de otro color arriba de Home.
+                contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
                 bottomBar = {
                     // Keep the custom bottom navigation above Android's system buttons.
                     Column(modifier = Modifier.navigationBarsPadding()) {
@@ -655,11 +670,9 @@ private fun MainScreenContent() {
                         selected = selectedScreen,
                         accentColor = animatedAccentColor,
                         onSelect = { selectedScreen = it },
-                        modifier = Modifier.padding(
-                            start = padding.calculateStartPadding(layoutDirection),
-                            top = padding.calculateTopPadding(),
-                            bottom = padding.calculateBottomPadding(),
-                        ),
+                        modifier = Modifier
+                            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Start))
+                            .padding(bottom = padding.calculateBottomPadding()),
                     )
                 }
                 Box(
@@ -675,10 +688,11 @@ private fun MainScreenContent() {
                         fadeIn(animationSpec = tween(200)) togetherWith
                                 fadeOut(animationSpec = tween(200))
                     },
-                    modifier = Modifier.padding(
-                        start = if (wideLayout) 0.dp else padding.calculateStartPadding(layoutDirection),
-                        top = padding.calculateTopPadding(),
-                        end = padding.calculateEndPadding(layoutDirection),
+                    modifier = Modifier.windowInsetsPadding(
+                        WindowInsets.systemBars.only(
+                            if (wideLayout) WindowInsetsSides.Top + WindowInsetsSides.End
+                            else WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                        )
                     ),
                     label = "bottomTabs"
                 ) { screen ->

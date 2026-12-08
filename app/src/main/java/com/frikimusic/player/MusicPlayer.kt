@@ -163,7 +163,7 @@ class MusicPlayer @Inject constructor(
                 setSkipSilenceEnabled(playerAudioSettings.skipSilenceEnabled.value)
                 setWakeMode(C.WAKE_MODE_NETWORK)
             }
-            .also { attachAudioFormatListener(it) }
+            .also { attachAudioFormatListener(it, isStandby = true) }
     }
     private val crossfadePlayer: ExoPlayer get() = crossfadePlayerLazy.value
     private var crossfadeJob: Job? = null
@@ -217,12 +217,16 @@ class MusicPlayer @Inject constructor(
     val audioTechInfo: StateFlow<com.frikimusic.data.audio.AudioTechInfo?> = _audioTechInfo.asStateFlow()
 
     private val formatSerial = MutableStateFlow(0)
-    private val _qualityUpgrading = MutableStateFlow(false)
-    val qualityUpgrading: StateFlow<Boolean> = _qualityUpgrading.asStateFlow()
     private var upgradeJob: Job? = null
     private var upgradeGeneration = 0L
-    private var upgradedSongId: String? = null
-    private var upgradeFallbackUrl: String? = null
+
+    /** Mientras se hace el cambio a la fuente mejorada: el reproductor principal puede estar en pausa un instante, pero el audio no se corta. */
+    @Volatile
+    private var swapActive = false
+    private var swapUserPaused = false
+    private var holdStandbyPublish = false
+    private var standbyQuality: com.frikimusic.data.audio.AudioQuality? = null
+    private val standbyFormatSerial = MutableStateFlow(0)
 
      
      
@@ -297,7 +301,7 @@ class MusicPlayer @Inject constructor(
         return parts.joinToString(" · ")
     }
 
-    private fun attachAudioFormatListener(target: ExoPlayer, countsForUpgrade: Boolean = false) {
+    private fun attachAudioFormatListener(target: ExoPlayer, countsForUpgrade: Boolean = false, isStandby: Boolean = false) {
         // "· HQ" indica que ese códec lo decodifica el motor Rust y no el de Android.
         var description: String? = null
         var quality: com.frikimusic.data.audio.AudioQuality? = null
@@ -305,6 +309,7 @@ class MusicPlayer @Inject constructor(
         var decoderLabel: String? = null
         var rustDecoder = false
         fun publish() {
+            if (isStandby && holdStandbyPublish) return
             _audioFormatInfo.value = description?.let { if (rustDecoder) "$it · HQ" else it }
             _audioQuality.value = quality?.copy(hq = rustDecoder)
             _audioTechInfo.value = tech?.copy(decoder = decoderLabel, highQualityEngine = rustDecoder)
@@ -319,6 +324,10 @@ class MusicPlayer @Inject constructor(
                 description = describeAudioFormat(format, uri)
                 quality = runCatching { qualityOf(format, uri) }.getOrNull()
                 tech = runCatching { techOf(format, uri) }.getOrNull()
+                if (isStandby) {
+                    standbyQuality = quality
+                    standbyFormatSerial.value = standbyFormatSerial.value + 1
+                }
                 publish()
                 if (countsForUpgrade) formatSerial.value = formatSerial.value + 1
             }
@@ -416,15 +425,15 @@ class MusicPlayer @Inject constructor(
                 attachAudioFormatListener(target, countsForUpgrade = true)
                 target.addListener(object : Player.Listener {
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        _isPlaying.value = isPlaying || _crossfadeActive.value
+                        _isPlaying.value = isPlaying || _crossfadeActive.value || swapActive
                         updateProgress()
                     }
 
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         when (playbackState) {
-                            Player.STATE_BUFFERING -> if (!_crossfadeActive.value) _isLoading.value = true
+                            Player.STATE_BUFFERING -> if (!_crossfadeActive.value && !swapActive) _isLoading.value = true
                             Player.STATE_READY -> {
-                                if (!_crossfadeActive.value) _isLoading.value = false
+                                if (!_crossfadeActive.value && !swapActive) _isLoading.value = false
                                 if (!progressFromStandby) {
                                     _duration.value = target.duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: 0L
                                 }
@@ -578,11 +587,8 @@ class MusicPlayer @Inject constructor(
 
     private fun handlePlaybackError(error: PlaybackException) {
         val song = _currentSong.value ?: return
-        if (upgradedSongId == song.id) {
-            val failedPosition = exoPlayer.currentPosition
-            playerScope.launch { revertUpgrade(song, failedPosition) }
-            return
-        }
+        // Durante el cambio a la fuente mejorada los fallos los gestiona el propio cambio (vuelve a la fuente anterior).
+        if (swapActive) return
         if (isLocalUri(exoPlayer.currentMediaItem?.localConfiguration?.uri)) {
             recoverFromLocalFailure(song, error)
             return
@@ -761,7 +767,7 @@ class MusicPlayer @Inject constructor(
 
     fun preloadUpcoming(song: Song, streamUrl: String, force: Boolean = false) {
 
-        if (_crossfadeActive.value) return
+        if (_crossfadeActive.value || swapActive) return
         if (isHlsUrl(streamUrl)) return
         if (!force && preloadedUpcomingSongId == song.id) return
         preloadedUpcomingSongId = song.id
@@ -773,6 +779,7 @@ class MusicPlayer @Inject constructor(
     }
 
     fun crossfadeTo(song: Song, streamUrl: String, fadeDurationMs: Long) {
+        if (swapActive) cancelQualityUpgrade()
         val outgoingSong = _currentSong.value
         val outgoingItem = exoPlayer.currentMediaItem
         val canBlend = outgoingSong != null && outgoingItem != null && exoPlayer.isPlaying
@@ -1005,24 +1012,15 @@ class MusicPlayer @Inject constructor(
         upgradeGeneration++
         upgradeJob?.cancel()
         upgradeJob = null
-        upgradedSongId = null
-        upgradeFallbackUrl = null
-        _qualityUpgrading.value = false
     }
 
     private fun startQualityUpgrade(song: Song) {
         cancelQualityUpgrade()
         val lookup = QualityUpgrade.take(song.videoId) ?: return
         val fallbackUrl = currentStreamUrl ?: return
-        val generation = upgradeGeneration
         val serialAtStart = formatSerial.value
-        _qualityUpgrading.value = true
         upgradeJob = playerScope.launch {
-            try {
-                runQualityUpgrade(song, lookup, fallbackUrl, serialAtStart)
-            } finally {
-                if (generation == upgradeGeneration) _qualityUpgrading.value = false
-            }
+            runQualityUpgrade(song, lookup, fallbackUrl, serialAtStart)
         }
     }
 
@@ -1051,58 +1049,171 @@ class MusicPlayer @Inject constructor(
             if (_currentSong.value?.id != song.id) return false
             val total = exoPlayer.duration
             if (total > 0L && total - exoPlayer.currentPosition < QualityUpgrade.MIN_REMAINING_MS) return false
-            if (!_crossfadeActive.value && exoPlayer.playbackState == Player.STATE_READY) return true
+            if (!_crossfadeActive.value && exoPlayer.playbackState == Player.STATE_READY && exoPlayer.isPlaying) return true
             delay(300L)
         }
     }
 
+    /** Espera (sin bloquear) a que [player] llegue a [target] ms; false si la canción cambió o se pausó. */
+    private suspend fun awaitPosition(player: ExoPlayer, target: Long, song: Song, requirePlaying: Boolean): Boolean {
+        while (true) {
+            if (_currentSong.value?.id != song.id) return false
+            if (requirePlaying && !player.isPlaying) return false
+            val gap = target - player.currentPosition
+            if (gap <= 0L) return true
+            delay(if (gap > HANDOFF_COARSE_GAP_MS) (gap - HANDOFF_COARSE_GAP_MS / 2).coerceAtMost(HANDOFF_COARSE_STEP_MS) else HANDOFF_POLL_MS)
+        }
+    }
+
+    /** Mezcla muy corta (equal-power) entre dos reproductores que suenan el mismo contenido. */
+    private suspend fun blendSameTrack(fromMain: Boolean) {
+        for (step in 1..SWAP_BLEND_STEPS) {
+            val gains = equalPowerGains(step / SWAP_BLEND_STEPS.toFloat())
+            if (fromMain) {
+                setMainVolume(gains.outgoing)
+                setCrossfadeVolume(gains.incoming)
+            } else {
+                setCrossfadeVolume(gains.outgoing)
+                setMainVolume(gains.incoming)
+            }
+            delay(SWAP_BLEND_STEP_MS)
+        }
+    }
+
+    /**
+     * Cambia a la fuente de mayor calidad SIN cortes: el stream mejorado se prepara en el reproductor
+     * secundario, entra con una mezcla de unos 300 ms mientras el principal sigue sonando, y después el
+     * principal se recarga en silencio con la fuente nueva y recupera el protagonismo con otra mezcla.
+     * Si algo falla en la fase 1 el reproductor principal ni se toca.
+     */
     private suspend fun swapToUpgrade(
         song: Song,
         candidate: UpgradeCandidate,
         fallbackUrl: String,
         playing: com.frikimusic.data.audio.AudioQuality?,
     ) {
-        val player = exoPlayer
-        val position = player.currentPosition
-        val previousDurationMs = player.duration.takeIf { it > 0L } ?: 0L
-        val serialBefore = formatSerial.value
-        upgradedSongId = song.id
-        upgradeFallbackUrl = fallbackUrl
-        Log.d(TAG, "Mejora de calidad: '${song.title}' cambia a la fuente de mayor calidad en ${position}ms")
-        loadMedia(song, candidate.url, position)
-        player.prepare()
-        val ready = withTimeoutOrNull(QualityUpgrade.READY_WAIT_MS) {
-            while (upgradedSongId == song.id && player.playbackState != Player.STATE_READY) delay(100L)
-            upgradedSongId == song.id
-        }
-        if (ready != true) {
-            if (upgradedSongId == song.id) revertUpgrade(song, position)
-            return
-        }
-        withTimeoutOrNull(QualityUpgrade.QUALITY_WAIT_MS) { formatSerial.first { it > serialBefore } }
-        val measured = _audioQuality.value
-        val newDurationMs = player.duration.takeIf { it > 0L } ?: 0L
-        val durationOk = QualityUpgrade.durationAgrees(
-            (newDurationMs / 1000L).toInt(),
-            (previousDurationMs / 1000L).toInt(),
-        )
-        val measuredCandidate = measured
-            ?.let { UpgradeCandidate(candidate.url, candidate.mimeType, null, it.bitrateKbps, it.lossless) }
-            ?: candidate
-        if (!durationOk || !QualityUpgrade.isWorthSwapping(measuredCandidate, playing)) {
-            revertUpgrade(song, player.currentPosition)
-        }
-    }
+        val main = exoPlayer
+        val standby = crossfadePlayer
+        val previousDurationMs = main.duration.takeIf { it > 0L } ?: 0L
+        var mainPausedByUs = false
+        var mainHoldsUpgrade = false
+        var standbyAudible = false
+        swapUserPaused = false
+        swapActive = true
+        holdStandbyPublish = true
+        try {
+            crossfadeLoudness.targetGainDb = mainLoudness.targetGainDb
+            preloadedUpcomingSongId = null
+            standby.pause()
+            standby.volume = 0f
 
-    private fun revertUpgrade(song: Song, position: Long) {
-        val fallback = upgradeFallbackUrl
-        upgradedSongId = null
-        upgradeFallbackUrl = null
-        QualityUpgrade.block(song.videoId)
-        if (fallback == null || _currentSong.value?.id != song.id) return
-        Log.w(TAG, "Mejora de calidad descartada para '${song.title}', se vuelve a la fuente anterior")
-        loadMedia(song, fallback, position)
-        exoPlayer.prepare()
+            // Fase 1: preparar el stream mejorado en el secundario, en pausa y en un punto futuro de la pista.
+            var cue = 0L
+            var prepared = false
+            for (lead in SWAP_LEADS_MS) {
+                if (!main.isPlaying || _currentSong.value?.id != song.id) return
+                cue = main.currentPosition + lead
+                if (previousDurationMs > 0L && cue > previousDurationMs - QualityUpgrade.MIN_REMAINING_MS / 2) return
+                val serialBefore = standbyFormatSerial.value
+                standbyQuality = null
+                standby.setMediaItem(buildMediaItem(song, candidate.url), cue)
+                standby.prepare()
+                if (withTimeoutOrNull(QualityUpgrade.READY_WAIT_MS) { standby.awaitReady() } != true) return
+                withTimeoutOrNull(QualityUpgrade.QUALITY_WAIT_MS) { standbyFormatSerial.first { it > serialBefore } }
+                if (main.currentPosition < cue - SWAP_MIN_HEADROOM_MS) {
+                    prepared = true
+                    break
+                }
+            }
+            if (!prepared) return
+
+            val measured = standbyQuality
+            val newDurationMs = standby.duration.takeIf { it > 0L } ?: 0L
+            val durationOk = previousDurationMs <= 0L || QualityUpgrade.durationAgrees(
+                (newDurationMs / 1000L).toInt(),
+                (previousDurationMs / 1000L).toInt(),
+            )
+            val measuredCandidate = measured
+                ?.let { UpgradeCandidate(candidate.url, candidate.mimeType, null, it.bitrateKbps, it.lossless) }
+                ?: candidate
+            if (!durationOk || !QualityUpgrade.isWorthSwapping(measuredCandidate, playing)) {
+                QualityUpgrade.block(song.videoId)
+                return
+            }
+
+            // Fase 2: el secundario entra justo en el punto de corte mientras el principal sigue sonando.
+            if (!awaitPosition(main, cue, song, requirePlaying = true)) return
+            Log.d(TAG, "Mejora de calidad: '${song.title}' cambia a la fuente de mayor calidad en ${cue}ms (sin corte)")
+            standby.play()
+            standbyAudible = true
+            withTimeoutOrNull(HANDOFF_RENDER_TIMEOUT_MS) {
+                while (standby.currentPosition < cue + HANDOFF_RENDER_MARGIN_MS) delay(HANDOFF_POLL_MS)
+            }
+            blendSameTrack(fromMain = true)
+            progressFromStandby = true
+            main.pause()
+            mainPausedByUs = true
+            setMainVolume(0f)
+
+            // Fase 3: el principal se recarga en silencio con la fuente nueva (o la anterior si falla).
+            var mainUrl = candidate.url
+            var resumeAt = 0L
+            var mainReady = false
+            for (attempt in 0 until 3) {
+                if (attempt == 2) {
+                    mainUrl = fallbackUrl
+                    QualityUpgrade.block(song.videoId)
+                }
+                val lead = SWAP_LEADS_MS[attempt.coerceAtMost(SWAP_LEADS_MS.lastIndex)]
+                resumeAt = standby.currentPosition + lead
+                loadMedia(song, mainUrl, resumeAt)
+                main.prepare()
+                mainReady = withTimeoutOrNull(QualityUpgrade.READY_WAIT_MS) { main.awaitReady() } == true
+                if (mainReady && standby.currentPosition < resumeAt - SWAP_MIN_HEADROOM_MS) break
+                mainReady = false
+            }
+            if (!mainReady) return
+            mainHoldsUpgrade = mainUrl == candidate.url
+
+            // Fase 4: el principal vuelve a ser el que suena, con otra mezcla corta entre el mismo contenido.
+            if (!awaitPosition(standby, resumeAt, song, requirePlaying = false)) return
+            main.play()
+            withTimeoutOrNull(HANDOFF_RENDER_TIMEOUT_MS) {
+                while (main.currentPosition < resumeAt + HANDOFF_RENDER_MARGIN_MS) delay(HANDOFF_POLL_MS)
+            }
+            blendSameTrack(fromMain = false)
+            mainPausedByUs = false
+            standbyAudible = false
+            _audioQuality.value = if (mainHoldsUpgrade) _audioQuality.value else playing
+        } finally {
+            swapActive = false
+            holdStandbyPublish = false
+            progressFromStandby = false
+            val sameSong = _currentSong.value?.id == song.id && exoPlayerLazy.isInitialized()
+            if (sameSong && mainPausedByUs) {
+                // El cambio se interrumpió con el principal en pausa: se retoma donde va el secundario.
+                val position = if (standbyAudible) standby.currentPosition else main.currentPosition
+                if (main.currentMediaItem?.mediaId != song.videoId || main.playbackState == Player.STATE_IDLE) {
+                    loadMedia(song, fallbackUrl, position)
+                    main.prepare()
+                } else {
+                    main.seekTo(position)
+                }
+                if (!swapUserPaused) main.play()
+            }
+            if (sameSong) setMainVolume(1f)
+            if (!_crossfadeActive.value && crossfadeJob?.isActive != true && crossfadePlayerLazy.isInitialized()) {
+                crossfadePlayer.pause()
+                crossfadePlayer.stop()
+                crossfadePlayer.clearMediaItems()
+                crossfadePlayer.volume = 0f
+            }
+            if (sameSong) {
+                _isLoading.value = false
+                _isPlaying.value = exoPlayer.isPlaying || _crossfadeActive.value
+                updateProgress()
+            }
+        }
     }
 
     private fun buildMediaItem(song: Song, streamUrl: String): MediaItem = MediaItem.Builder()
@@ -1156,7 +1267,11 @@ class MusicPlayer @Inject constructor(
             resumeRestoredSong()
             return
         }
-        if (exoPlayer.isPlaying) {
+        if (swapActive) {
+            swapUserPaused = true
+            cancelQualityUpgrade()
+            exoPlayer.pause()
+        } else if (exoPlayer.isPlaying) {
             cancelCrossfade()
             exoPlayer.pause()
         } else {
@@ -1186,6 +1301,7 @@ class MusicPlayer @Inject constructor(
     fun seekTo(position: Long) {
         val target = position.coerceAtLeast(0L)
         _progress.value = target
+        if (swapActive) cancelQualityUpgrade()
         if (_crossfadeActive.value) cancelCrossfade()
         if (exoPlayerLazy.isInitialized()) exoPlayer.seekTo(target)
     }
@@ -1260,6 +1376,10 @@ class MusicPlayer @Inject constructor(
         const val HANDOFF_POLL_MS = 4L
         const val HANDOFF_BLEND_STEPS = 10
         const val HANDOFF_BLEND_STEP_MS = 10L
+        const val SWAP_BLEND_STEPS = 15
+        const val SWAP_BLEND_STEP_MS = 20L
+        const val SWAP_MIN_HEADROOM_MS = 400L
+        val SWAP_LEADS_MS = longArrayOf(3_000L, 5_000L, 8_000L)
         const val INCOMING_READY_TIMEOUT_MS = 8_000L
 
         const val PROGRESS_UPDATE_INTERVAL_MS = 125L

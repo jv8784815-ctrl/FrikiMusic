@@ -130,8 +130,8 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val SurcoMaxWidth = 1_200.dp
-private val SurcoEdge = 22.dp
+internal val SurcoMaxWidth = 1_200.dp
+internal val SurcoEdge = 22.dp
 private val SurcoMastheadHeight = 520.dp
 
 private val SurcoMoods = listOf(
@@ -869,10 +869,10 @@ private fun surcoGreeting(hour: Int): String = when (hour) {
     else -> "Buenas noches"
 }
 
-private fun surcoTwoDigits(n: Int): String = "%02d".format(n)
+internal fun surcoTwoDigits(n: Int): String = "%02d".format(n)
 
 @Composable
-private fun rememberSpin(active: Boolean, periodMs: Int = 9_000): FloatState {
+internal fun rememberSpin(active: Boolean, periodMs: Int = 9_000): FloatState {
     val angle = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(active) {
         if (!active) return@LaunchedEffect
@@ -966,7 +966,7 @@ private fun SurcoHeader(
 }
 
 @Composable
-private fun SurcoGhostButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+internal fun SurcoGhostButton(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .size(40.dp)
@@ -978,7 +978,7 @@ private fun SurcoGhostButton(onClick: () -> Unit, content: @Composable () -> Uni
 }
 
 @Composable
-private fun SurcoTuner(
+internal fun SurcoTuner(
     moods: List<String>,
     selected: String?,
     accent: Color,
@@ -1054,7 +1054,7 @@ private fun SurcoTuner(
 }
 
 @Composable
-private fun SurcoHeading(
+internal fun SurcoHeading(
     number: Int,
     title: String,
     accent: Color,
@@ -1293,7 +1293,7 @@ private fun SurcoHero(
 }
 
 @Composable
-private fun SurcoTrackRow(
+internal fun SurcoTrackRow(
     number: Int,
     song: Song,
     isActive: Boolean,

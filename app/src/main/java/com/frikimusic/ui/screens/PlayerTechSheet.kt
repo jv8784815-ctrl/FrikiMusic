@@ -47,20 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.frikimusic.data.audio.AudioQuality
 import com.frikimusic.data.audio.AudioTechInfo
-import com.frikimusic.data.audio.QualityTier
 import com.frikimusic.data.model.Song
-import com.frikimusic.ui.components.AudioQualityBadge
 import java.util.Locale
 
-private val LosslessGreen = Color(0xFF4CD08B)
-private val LossyAmber = Color(0xFFFFB454)
-
-private fun tierColor(tier: QualityTier): Color = when (tier) {
-    QualityTier.BRONZE -> Color(0xFFE59870)
-    QualityTier.SILVER -> Color(0xFFD3D8E2)
-    QualityTier.GOLD -> Color(0xFFF4C74F)
-    QualityTier.DIAMOND -> Color(0xFF86D6FF)
-}
 
 private fun formatHz(hz: Int): String =
     if (hz % 1000 == 0) "${hz / 1000} kHz" else String.format(Locale.getDefault(), "%.1f kHz", hz / 1000f)
@@ -77,7 +66,6 @@ private fun buildReport(song: Song, quality: AudioQuality?, tech: AudioTechInfo?
     appendLine("${song.title} - ${song.artist}")
     if (quality != null) {
         appendLine("Tipo: ${if (quality.lossless) "Sin pérdida (lossless)" else "Con pérdida (lossy)"}")
-        appendLine("Nivel: ${quality.tier.label}")
         appendLine("Códec: ${quality.codec}")
         quality.sampleRateHz?.let { appendLine("Frecuencia: ${formatHz(it)}") }
         quality.bitDepth?.let { appendLine("Profundidad: $it bit") }
@@ -147,10 +135,6 @@ internal fun AudioTechSheetContent(
                 )
             }
             return@Column
-        }
-
-        if (quality != null) {
-            QualityVerdictCard(quality)
         }
 
         val kbps = resolvedKbps(quality, tech)
@@ -245,91 +229,6 @@ internal fun AudioTechSheetContent(
                 Icon(Icons.Default.ContentCopy, contentDescription = null, tint = accentColor, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Text("Copiar ficha técnica", color = accentColor, fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
-}
-
-@Composable
-private fun QualityVerdictCard(quality: AudioQuality) {
-    val color = tierColor(quality.tier)
-    val verdictColor = if (quality.lossless) LosslessGreen else LossyAmber
-    val shape = RoundedCornerShape(24.dp)
-    val hiRes = quality.lossless && ((quality.bitDepth ?: 0) >= 24 || (quality.sampleRateHz ?: 0) > 48_000)
-    val brush = remember(color) {
-        Brush.linearGradient(listOf(color.copy(alpha = 0.22f), color.copy(alpha = 0.05f)))
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(brush)
-            .border(BorderStroke(1.dp, color.copy(alpha = 0.35f)), shape)
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AudioQualityBadge(quality = quality, compact = true)
-            Spacer(Modifier.weight(1f))
-            Surface(shape = RoundedCornerShape(50), color = verdictColor.copy(alpha = 0.2f)) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(verdictColor),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (quality.lossless) "SIN PÉRDIDA" else "CON PÉRDIDA",
-                        color = verdictColor,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        letterSpacing = 1.sp,
-                    )
-                }
-            }
-        }
-        Column {
-            Text(
-                when {
-                    hiRes -> "Alta resolución"
-                    quality.lossless -> "Calidad CD sin pérdida"
-                    else -> "Audio comprimido"
-                },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                quality.detail,
-                style = MaterialTheme.typography.bodyMedium,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            QualityTier.entries.forEachIndexed { index, tier ->
-                val reached = index <= quality.tier.ordinal
-                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(if (reached) tierColor(tier) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
-                    )
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        tier.label,
-                        fontSize = 10.sp,
-                        fontWeight = if (tier == quality.tier) FontWeight.Bold else FontWeight.Normal,
-                        color = if (tier == quality.tier) tierColor(tier) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    )
-                }
             }
         }
     }

@@ -977,8 +977,16 @@ private fun AppearanceSettingsScreen(
                         subtitle = "Paneles translúcidos con efecto de cristal",
                         checked = settings.liquidGlassEnabled,
                         accentColor = accentColor,
-                        showDivider = false,
                         onCheckedChange = settings::updateLiquidGlassEnabled
+                    )
+                    SwitchPreferenceRow(
+                        icon = Icons.Default.AutoAwesome,
+                        title = "Animación de inicio",
+                        subtitle = "Estrellas que se unen para formar el logo al abrir la app",
+                        checked = settings.startupAnimationEnabled,
+                        accentColor = accentColor,
+                        showDivider = false,
+                        onCheckedChange = settings::updateStartupAnimationEnabled
                     )
                 }
             }
@@ -1077,16 +1085,8 @@ private fun AppearanceSettingsScreen(
                         title = "Estilo del mini reproductor",
                         subtitle = settings.miniPlayerStyle.label(),
                         accentColor = accentColor,
-                        onClick = { showMiniPlayerStylePicker = true }
-                    )
-                    SwitchPreferenceRow(
-                        icon = Icons.Default.Info,
-                        title = "Mostrar códec en el reproductor",
-                        subtitle = "Muestra el códec, bitrate y sample rate debajo de la línea de tiempo",
-                        checked = settings.showCodecOnPlayer,
-                        accentColor = accentColor,
                         showDivider = false,
-                        onCheckedChange = settings::updateShowCodecOnPlayer
+                        onClick = { showMiniPlayerStylePicker = true }
                     )
                 }
             }

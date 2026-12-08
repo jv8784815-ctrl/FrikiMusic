@@ -385,28 +385,10 @@ internal fun FullCoverPlayerDesign(
                         color = Color.White.copy(alpha = 0.55f),
                     )
                 }
-                val qualityBadge = audioQuality
                 if (com.frikimusic.ui.components.LocalCrossfadeActive.current) {
                     com.frikimusic.ui.components.MixingIndicator(
                         modifier = Modifier.align(Alignment.Center),
                         color = Color.White.copy(alpha = 0.85f),
-                    )
-                } else if (appearance.showCodecOnPlayer && qualityBadge != null) {
-                    com.frikimusic.ui.components.AudioQualityBadge(
-                        qualityBadge,
-                        Modifier.align(Alignment.Center),
-                        compact = true,
-                    )
-                } else if (appearance.showCodecOnPlayer && !audioFormatInfo.isNullOrBlank()) {
-                    Text(
-                        text = audioFormatInfo.orEmpty(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.55f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(horizontal = 48.dp)
                     )
                 }
             }

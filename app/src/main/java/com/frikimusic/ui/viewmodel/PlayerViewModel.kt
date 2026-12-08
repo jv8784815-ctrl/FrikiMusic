@@ -64,7 +64,6 @@ class PlayerViewModel @Inject constructor(
     val duration = musicPlayer.duration
     val audioFormatInfo = musicPlayer.audioFormatInfo
     val audioQuality = musicPlayer.audioQuality
-    val qualityUpgrading = musicPlayer.qualityUpgrading
     val audioTechInfo = musicPlayer.audioTechInfo
     val likedSongs = queueManager.likedSongs
 

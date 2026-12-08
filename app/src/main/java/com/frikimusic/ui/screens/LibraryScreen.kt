@@ -121,6 +121,7 @@ fun LibraryScreen(
     val spotifyPlaylistCount = maxOf(spotifyLocalPlaylists.size, spotifyPlaylists.size)
 
     val isTest = LocalAppearanceSettings.current.appLook == AppLook.TEST
+    val isSurco = LocalAppearanceSettings.current.appLook == AppLook.NUEVA
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -136,6 +137,22 @@ fun LibraryScreen(
                             LibraryDestination.DEVICE -> "En tu dispositivo"
                             null -> "Biblioteca"
                         },
+                        onBack = { if (source != null) source = null else destination = null },
+                        onSettings = if (destination == LibraryDestination.DEVICE) ({ showDeviceSettings = true }) else null,
+                    )
+                }
+            } else if (isSurco) {
+                if (destination != null) {
+                    SurcoSubBar(
+                        title = when (destination) {
+                            LibraryDestination.LIKED -> "Me gusta"
+                            LibraryDestination.PLAYLISTS -> "Playlists"
+                            LibraryDestination.OFFLINE -> "Offline"
+                            LibraryDestination.CACHE -> "Caché"
+                            LibraryDestination.DEVICE -> "En tu dispositivo"
+                            null -> "Tu biblioteca"
+                        },
+                        accent = accentColor,
                         onBack = { if (source != null) source = null else destination = null },
                         onSettings = if (destination == LibraryDestination.DEVICE) ({ showDeviceSettings = true }) else null,
                     )
@@ -162,6 +179,31 @@ fun LibraryScreen(
     ) { padding ->
         when {
             destination == null && isTest -> TestLibraryHome(
+                padding = padding,
+                accentColor = accentColor,
+                signedIn = signedIn,
+                spotifySignedIn = spotifySignedIn,
+                localLikeCount = localLiked.size,
+                youtubeLikeCount = youtubeLiked.size,
+                spotifyLikeCount = spotifyLiked.size,
+                playlistCount = playlists.size,
+                spotifyPlaylistCount = spotifyPlaylistCount,
+                localPlaylistCount = localPlaylists.size,
+                offlineSongCount = offlineTracks.size,
+                offlineAlbumCount = offlineAlbums.size,
+                onSignIn = connectYoutube,
+                onSignOut = viewModel::signOut,
+                onSpotifyLogin = onSpotifyLogin,
+                onSpotifySignOut = viewModel::signOutSpotify,
+                onLikedClick = { destination = LibraryDestination.LIKED },
+                onPlaylistsClick = { destination = LibraryDestination.PLAYLISTS },
+                onOfflineClick = { destination = LibraryDestination.OFFLINE },
+                onCacheClick = { destination = LibraryDestination.CACHE },
+                onDeviceClick = { destination = LibraryDestination.DEVICE },
+                onDeviceSettingsClick = { showDeviceSettings = true },
+                deviceLibraryViewModel = deviceLibraryViewModel,
+            )
+            destination == null && isSurco -> SurcoLibraryHome(
                 padding = padding,
                 accentColor = accentColor,
                 signedIn = signedIn,
@@ -225,6 +267,23 @@ fun LibraryScreen(
             )
             source == null && isTest -> TestSourcePicker(
                 padding = padding,
+                isLiked = destination == LibraryDestination.LIKED,
+                localLikeCount = localLiked.size,
+                youtubeLikeCount = youtubeLiked.size,
+                playlistCount = playlists.size,
+                spotifyLikeCount = spotifyLiked.size,
+                spotifyPlaylistCount = spotifyPlaylistCount,
+                localPlaylistCount = localPlaylists.size,
+                signedIn = signedIn,
+                spotifySignedIn = spotifySignedIn,
+                onSpotifyLogin = onSpotifyLogin,
+                onFriki = { source = LibrarySource.FRIKIMUSIC },
+                onYoutube = { source = LibrarySource.YOUTUBE },
+                onSpotify = { source = LibrarySource.SPOTIFY },
+            )
+            source == null && isSurco -> SurcoSourcePicker(
+                padding = padding,
+                accentColor = accentColor,
                 isLiked = destination == LibraryDestination.LIKED,
                 localLikeCount = localLiked.size,
                 youtubeLikeCount = youtubeLiked.size,
