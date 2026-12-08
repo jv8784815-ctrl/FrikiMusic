@@ -804,6 +804,7 @@ private fun PlayerScreenContent(
 
     if (showLyrics) {
         val lyricsSource by viewModel.lyricsSource.collectAsStateWithLifecycle()
+        val lyricsOffsetMs by viewModel.lyricsOffsetMs.collectAsStateWithLifecycle()
         FrikiMusicLyricsScreen(
             song = displaySong,
             lyrics = lyrics,
@@ -830,6 +831,8 @@ private fun PlayerScreenContent(
             onSeek = viewModel::seekTo,
             onRetry = { viewModel.retryLyrics() },
             onShareLyrics = { showLyricsSelection = true },
+            lyricsOffsetMs = lyricsOffsetMs,
+            onLyricsOffsetChange = viewModel::setLyricsOffset,
         )
     }
 
@@ -1500,7 +1503,8 @@ internal fun LyricsView(
     isLoading: Boolean,
     accentColor: Color,
     onRetry: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onLineClick: ((com.frikimusic.data.model.LyricsLine) -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     val density = LocalDensity.current
@@ -1540,7 +1544,7 @@ internal fun LyricsView(
     BoxWithConstraints(modifier = modifier) {
 
          
-        LaunchedEffect(currentIndex, isManualScrolling, lyrics.size) {
+        LaunchedEffect(currentIndex, isManualScrolling, lyrics.size, maxHeight) {
             if (currentIndex < 0 || currentIndex >= lyrics.size || isManualScrolling) return@LaunchedEffect
             val info = listState.layoutInfo
             val itemInfo = info.visibleItemsInfo.firstOrNull { it.index == currentIndex }
@@ -1677,6 +1681,17 @@ internal fun LyricsView(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .then(
+                                        if (onLineClick != null) {
+                                            Modifier.clickable(
+                                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                                indication = null,
+                                            ) {
+                                                isManualScrolling = false
+                                                onLineClick(line)
+                                            }
+                                        } else Modifier
+                                    )
                                     .padding(horizontal = 24.dp, vertical = appearance.lyricsLineSpacing.dp / 2)
                                     .then(
                                         if (!isCurrent && !isMinimalMotion) {

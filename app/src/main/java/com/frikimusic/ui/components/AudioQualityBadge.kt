@@ -82,7 +82,7 @@ fun AudioQualityBadge(
         return
     }
     Text(
-        text = if (compact) quality.codec else quality.detail,
+        text = if (compact) quality.compactDetail else quality.detail,
         color = Color.White.copy(alpha = 0.72f),
         style = MaterialTheme.typography.labelSmall,
         fontSize = if (compact) 11.sp else 12.sp,

@@ -23,6 +23,9 @@ object TtmlLyricsParser {
         val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
         val document = factory.newDocumentBuilder().parse(xml.byteInputStream())
         val elements = document.getElementsByTagName("*")
+        // Si el archivo ya marca los espacios entre palabras (como lrc.red o Apple Music, que
+        // trocean por sílabas: "en" + "tien" + "des"), nunca inventamos separadores nosotros.
+        val documentMarksWordBreaks = documentMarksWordBreaks(elements)
         buildList {
             for (index in 0 until elements.length) {
                 val paragraph = elements.item(index) as? Element ?: continue
@@ -34,7 +37,7 @@ object TtmlLyricsParser {
                     ?: startMs + 4_000L
                 val words = mutableListOf<LyricsWord>()
                 val text = StringBuilder()
-                collectParagraphContent(paragraph, startMs, endMs, text, words, StringBuilder())
+                collectParagraphContent(paragraph, startMs, endMs, text, words, StringBuilder(), !documentMarksWordBreaks)
                 val visibleText = text.toString().replace(TtmlWhitespaceRegex, " ").trim()
                 if (visibleText.isNotEmpty()) {
                     add(
@@ -57,6 +60,7 @@ object TtmlLyricsParser {
         text: StringBuilder,
         words: MutableList<LyricsWord>,
         pendingWhitespace: StringBuilder,
+        allowInferredSeparators: Boolean,
     ) {
         val children = element.childNodes
         for (index in 0 until children.length) {
@@ -80,7 +84,8 @@ object TtmlLyricsParser {
                             val previousCharacter = words.lastOrNull()?.text?.lastOrNull { !it.isWhitespace() }
                                 ?: text.lastOrNull { !it.isWhitespace() }
                             val nextCharacter = childText.firstOrNull { !it.isWhitespace() }
-                            val insertWordSeparator = !hasExplicitSeparator &&
+                            val insertWordSeparator = allowInferredSeparators &&
+                                !hasExplicitSeparator &&
                                 previousCharacter?.isLetterOrDigit() == true &&
                                 nextCharacter?.isLetterOrDigit() == true &&
                                 Character.UnicodeScript.of(previousCharacter.code) !in ScriptsWithoutInterWordSpaces &&
@@ -99,11 +104,34 @@ object TtmlLyricsParser {
                         }
                         text.append(childText)
                     } else {
-                        collectParagraphContent(child, lineStartMs, lineEndMs, text, words, pendingWhitespace)
+                        collectParagraphContent(child, lineStartMs, lineEndMs, text, words, pendingWhitespace, allowInferredSeparators)
                     }
                 }
             }
         }
+    }
+
+    /**
+     * True si en algún párrafo hay dos o más spans y entre ellos existe un espacio explícito
+     * (nodo de texto con espacios o espacio al borde del span). En ese caso los spans que van
+     * pegados son sílabas de una misma palabra.
+     */
+    private fun documentMarksWordBreaks(elements: org.w3c.dom.NodeList): Boolean {
+        for (index in 0 until elements.length) {
+            val paragraph = elements.item(index) as? Element ?: continue
+            if (paragraph.localOrTagName() != "p") continue
+            val spans = paragraph.getElementsByTagName("*")
+            for (i in 0 until spans.length) {
+                val span = spans.item(i) as? Element ?: continue
+                if (span.localOrTagName() != "span") continue
+                val own = span.textContent.orEmpty()
+                if (own.isNotEmpty() && (own.first().isWhitespace() || own.last().isWhitespace())) return true
+                val gap = span.nextSibling as? org.w3c.dom.Text ?: continue
+                val following = gap.nextSibling as? Element ?: continue
+                if (gap.data.isNotEmpty() && gap.data.all(Char::isWhitespace) && following.localOrTagName() == "span") return true
+            }
+        }
+        return false
     }
 
     private fun Long.normalize(lineStartMs: Long, lineEndMs: Long): Long =

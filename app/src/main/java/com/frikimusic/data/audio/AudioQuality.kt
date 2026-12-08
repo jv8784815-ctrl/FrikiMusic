@@ -28,14 +28,19 @@ data class AudioQuality(
     /** El códec lo decodifica el motor de alta calidad (Rust). */
     val hq: Boolean = false,
 ) {
-    /** Ejemplo: "FLAC · 24 bit · 96 kHz" o "OPUS · 160 kbps · 48 kHz". */
+    /** Ejemplo: "FLAC · 24 bit · 1411 kbps · 96 kHz" o "OPUS · 160 kbps · 48 kHz". */
     val detail: String
         get() = buildList {
             add(codec)
-            if (lossless) bitDepth?.let { add("$it bit") } else bitrateKbps?.let { add("$it kbps") }
+            if (lossless) bitDepth?.let { add("$it bit") }
+            bitrateKbps?.let { add("$it kbps") }
             sampleRateHz?.let { add(formatKhz(it)) }
             if (hq) add("HQ")
         }.joinToString(" · ")
+
+    /** Versión corta para espacios reducidos: "OPUS · 160 kbps". */
+    val compactDetail: String
+        get() = bitrateKbps?.let { "$codec · $it kbps" } ?: codec
 
     private fun formatKhz(hz: Int): String =
         if (hz % 1000 == 0) "${hz / 1000} kHz" else String.format(Locale.getDefault(), "%.1f kHz", hz / 1000f)
@@ -89,7 +94,7 @@ object AudioQualityClassifier {
             codec = codec,
             tier = tier,
             lossless = lossless,
-            bitrateKbps = bitrateKbps?.takeIf { !lossless },
+            bitrateKbps = bitrateKbps?.takeIf { it > 0 },
             sampleRateHz = sampleRateHz?.takeIf { it > 0 },
             bitDepth = bitDepth?.takeIf { lossless },
         )

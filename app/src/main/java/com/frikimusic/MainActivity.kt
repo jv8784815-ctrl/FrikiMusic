@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -75,6 +76,7 @@ import com.frikimusic.ui.theme.LocalAppearanceSettings
 import com.frikimusic.ui.theme.ThemeMode
 import com.frikimusic.ui.theme.rememberAppearanceSettings
 import com.frikimusic.ui.theme.rememberArtworkAccentColor
+import com.frikimusic.ui.theme.tintedWithArtwork
 import com.frikimusic.ui.viewmodel.DonationViewModel
 import com.frikimusic.ui.viewmodel.OptionStats
 import com.frikimusic.ui.viewmodel.SearchViewModel
@@ -224,8 +226,41 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/**
+ * Envuelve la app con un tema cuyos negros toman el color dominante de la carátula que suena
+ * (solo en tema oscuro y si "Color de la portada" está activo).
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MainScreen() {
+    val appearance = LocalAppearanceSettings.current
+    val tintViewModel: SearchViewModel = hiltViewModel()
+    val song by tintViewModel.currentSong.collectAsStateWithLifecycle()
+    val baseScheme = MaterialTheme.colorScheme
+    val fallback = baseScheme.primary
+    val rawAccent by rememberArtworkAccentColor(song?.thumbnailUrl, fallback)
+    val isDark = baseScheme.background.luminance() < 0.5f
+    val tintActive = appearance.useArtworkColors && song != null && isDark
+    val animatedAccent by androidx.compose.animation.animateColorAsState(
+        targetValue = if (tintActive) rawAccent else fallback,
+        animationSpec = tween(650),
+        label = "appBackgroundTint",
+    )
+    val scheme = remember(baseScheme, animatedAccent, tintActive) {
+        if (tintActive) baseScheme.tintedWithArtwork(animatedAccent) else baseScheme
+    }
+    androidx.compose.material3.MaterialExpressiveTheme(
+        colorScheme = scheme,
+        motionScheme = androidx.compose.material3.MotionScheme.expressive(),
+        typography = MaterialTheme.typography,
+        shapes = MaterialTheme.shapes,
+    ) {
+        MainScreenContent()
+    }
+}
+
+@Composable
+private fun MainScreenContent() {
     val context = LocalContext.current
     var selectedScreen by remember { mutableStateOf<Screen>(Screen.Home) }
     var showSettings by remember { mutableStateOf(false) }

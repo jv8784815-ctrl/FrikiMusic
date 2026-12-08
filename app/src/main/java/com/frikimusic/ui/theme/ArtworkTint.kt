@@ -101,3 +101,32 @@ fun rememberArtworkTint(
     }
     return state
 }
+
+/** Mismo tono que [this] pero con la luminosidad y saturación máxima indicadas (para fondos). */
+fun Color.toneFor(lightness: Float, maxSaturation: Float = 0.6f, minSaturation: Float = 0f): Color {
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(this.toArgb(), hsl)
+    hsl[1] = if (hsl[1] < 0.06f) hsl[1] else hsl[1].coerceIn(minSaturation, maxSaturation)
+    hsl[2] = lightness.coerceIn(0f, 1f)
+    return Color(ColorUtils.HSLToColor(hsl))
+}
+
+/**
+ * Esquema oscuro con los negros (fondo, superficies y contenedores) teñidos con el color
+ * dominante de la carátula, para que Inicio, Ajustes, etc. no sean negro puro.
+ */
+fun androidx.compose.material3.ColorScheme.tintedWithArtwork(accent: Color): androidx.compose.material3.ColorScheme {
+    fun tone(l: Float) = accent.toneFor(l, maxSaturation = 0.55f)
+    return copy(
+        background = tone(0.065f),
+        surface = tone(0.065f),
+        surfaceDim = tone(0.05f),
+        surfaceBright = tone(0.15f),
+        surfaceVariant = tone(0.14f),
+        surfaceContainerLowest = tone(0.045f),
+        surfaceContainerLow = tone(0.08f),
+        surfaceContainer = tone(0.10f),
+        surfaceContainerHigh = tone(0.125f),
+        surfaceContainerHighest = tone(0.15f),
+    )
+}

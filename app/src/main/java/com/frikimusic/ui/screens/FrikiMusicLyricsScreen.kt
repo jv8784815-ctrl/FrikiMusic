@@ -6,7 +6,27 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import com.frikimusic.ui.theme.toneFor
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -104,16 +124,50 @@ fun FrikiMusicLyricsScreen(
     onSeek: (Long) -> Unit,
     onRetry: () -> Unit,
     onShareLyrics: () -> Unit,
+    lyricsOffsetMs: Long = 0L,
+    onLyricsOffsetChange: (Long) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val foregroundColor = Color.White
     var sliderPosition by remember(song.id) { mutableStateOf<Long?>(null) }
     var showMoreMenu by remember { mutableStateOf(false) }
+    var showOffsetEditor by remember { mutableStateOf(false) }
+    var controlsVisible by remember { mutableStateOf(true) }
+    var wasHiddenOnLastTouch by remember { mutableStateOf(false) }
+    var interactionTick by remember { mutableIntStateOf(0) }
     val isLandscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
     BackHandler(onBack = onBack)
 
-    Box(modifier = modifier.fillMaxSize()) {
+    // Tras unos segundos sin tocar la pantalla se esconden los controles y quedan solo las letras.
+    val isDraggingSlider = sliderPosition != null
+    LaunchedEffect(interactionTick, isDraggingSlider, showMoreMenu, showOffsetEditor) {
+        controlsVisible = true
+        if (isDraggingSlider || showMoreMenu || showOffsetEditor) return@LaunchedEffect
+        delay(CONTROLS_AUTO_HIDE_MS)
+        controlsVisible = false
+    }
+    val seekWithOffset = rememberUpdatedState(lyricsOffsetMs)
+
+    val onLineClick: (LyricsLine) -> Unit = { line ->
+        // El primer toque con los controles ocultos solo los vuelve a mostrar.
+        if (!wasHiddenOnLastTouch) {
+            onSeek((line.timeMs - seekWithOffset.value).coerceAtLeast(0L))
+        }
+    }
+    val lyricsProgress = progress + lyricsOffsetMs
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    wasHiddenOnLastTouch = !controlsVisible
+                    interactionTick++
+                }
+            },
+    ) {
         FrikiMusicLyricsBackground(song = song, accentColor = accentColor)
 
         Column(
@@ -165,11 +219,12 @@ fun FrikiMusicLyricsScreen(
                         song = song,
                         lyrics = lyrics,
                         currentIndex = currentIndex,
-                        progress = progress,
+                        progress = lyricsProgress,
                         isPlaying = isPlaying,
                         isLoading = isLoading,
                         accentColor = accentColor,
                         onRetry = onRetry,
+                        onLineClick = onLineClick,
                         modifier = Modifier
                             .weight(1.15f)
                             .fillMaxHeight()
@@ -181,6 +236,18 @@ fun FrikiMusicLyricsScreen(
                             .widthIn(max = 420.dp),
                         verticalArrangement = Arrangement.Center,
                     ) {
+                        if (showOffsetEditor) {
+                            LyricsOffsetEditor(
+                                offsetMs = lyricsOffsetMs,
+                                onOffsetChange = onLyricsOffsetChange,
+                                onClose = { showOffsetEditor = false },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        } else AnimatedVisibility(
+                            visible = controlsVisible,
+                            enter = fadeIn(tween(250)) + expandVertically(tween(300)),
+                            exit = fadeOut(tween(250)) + shrinkVertically(tween(300)),
+                        ) {
                         FrikiMusicLyricsControls(
                             progress = progress,
                             duration = duration,
@@ -202,6 +269,7 @@ fun FrikiMusicLyricsScreen(
                             onNextClick = onNext,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        }
                     }
                 }
             } else {
@@ -209,40 +277,56 @@ fun FrikiMusicLyricsScreen(
                     song = song,
                     lyrics = lyrics,
                     currentIndex = currentIndex,
-                    progress = progress,
+                    progress = lyricsProgress,
                     isPlaying = isPlaying,
                     isLoading = isLoading,
                     accentColor = accentColor,
                     onRetry = onRetry,
+                    onLineClick = onLineClick,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp),
                 )
 
-                FrikiMusicLyricsControls(
-                    progress = progress,
-                    duration = duration,
-                    sliderPosition = sliderPosition,
-                    isPlaying = isPlaying,
-                    isLoading = isLoading && lyrics.isEmpty(),
-                    volume = volume,
-                    hasNext = hasNext,
-                    hasPrevious = hasPrevious,
-                    foregroundColor = foregroundColor,
-                    onPositionChange = { sliderPosition = it },
-                    onPositionChangeFinished = {
-                        sliderPosition?.let(onSeek)
-                        sliderPosition = null
-                    },
-                    onVolumeChange = onVolumeChange,
-                    onPreviousClick = onPrevious,
-                    onPlayPauseClick = onPlayPause,
-                    onNextClick = onNext,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 12.dp),
-                )
+                if (showOffsetEditor) {
+                    LyricsOffsetEditor(
+                        offsetMs = lyricsOffsetMs,
+                        onOffsetChange = onLyricsOffsetChange,
+                        onClose = { showOffsetEditor = false },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 20.dp),
+                    )
+                } else AnimatedVisibility(
+                    visible = controlsVisible,
+                    enter = fadeIn(tween(250)) + expandVertically(tween(300)),
+                    exit = fadeOut(tween(250)) + shrinkVertically(tween(300)),
+                ) {
+                    FrikiMusicLyricsControls(
+                        progress = progress,
+                        duration = duration,
+                        sliderPosition = sliderPosition,
+                        isPlaying = isPlaying,
+                        isLoading = isLoading && lyrics.isEmpty(),
+                        volume = volume,
+                        hasNext = hasNext,
+                        hasPrevious = hasPrevious,
+                        foregroundColor = foregroundColor,
+                        onPositionChange = { sliderPosition = it },
+                        onPositionChangeFinished = {
+                            sliderPosition?.let(onSeek)
+                            sliderPosition = null
+                        },
+                        onVolumeChange = onVolumeChange,
+                        onPreviousClick = onPrevious,
+                        onPlayPauseClick = onPlayPause,
+                        onNextClick = onNext,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 12.dp),
+                    )
+                }
             }
         }
     }
@@ -264,6 +348,11 @@ fun FrikiMusicLyricsScreen(
                     showMoreMenu = false
                     onShareLyrics()
                 },
+                offsetMs = lyricsOffsetMs,
+                onAdjustSync = {
+                    showMoreMenu = false
+                    showOffsetEditor = true
+                },
                 onDismiss = { showMoreMenu = false },
             )
         }
@@ -276,12 +365,15 @@ private fun FrikiMusicLyricsBackground(
     accentColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    // Degradado vertical: arriba el color de la carátula, luminoso y saturado; abajo casi negro
+    // pero con el mismo matiz (en vez de negro plano).
     val backgroundBrush = remember(accentColor) {
         Brush.verticalGradient(
-            listOf(
-                accentColor.copy(alpha = 0.55f),
-                Color(0xFF14141A).copy(alpha = 0.88f),
-                Color.Black.copy(alpha = 0.97f),
+            colorStops = arrayOf(
+                0.00f to accentColor.toneFor(0.58f, maxSaturation = 0.55f).copy(alpha = 0.92f),
+                0.30f to accentColor.toneFor(0.36f, maxSaturation = 0.55f).copy(alpha = 0.90f),
+                0.62f to accentColor.toneFor(0.12f, maxSaturation = 0.45f).copy(alpha = 0.96f),
+                1.00f to accentColor.toneFor(0.04f, maxSaturation = 0.40f),
             ),
         )
     }
@@ -296,7 +388,7 @@ private fun FrikiMusicLyricsBackground(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(accentColor.toneFor(0.04f, maxSaturation = 0.40f)),
     ) {
         AnimatedContent(
             targetState = song.thumbnailUrl,
@@ -309,13 +401,12 @@ private fun FrikiMusicLyricsBackground(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .scale(1.15f)
-                    .blur(50.dp)
-                    .alpha(0.6f),
+                    .scale(1.3f)
+                    .blur(70.dp)
+                    .alpha(0.38f),
             )
         }
         Box(modifier = Modifier.fillMaxSize().background(backgroundBrush))
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.16f)))
     }
 }
 
@@ -541,6 +632,8 @@ private fun FrikiMusicLyricsMenu(
     hasLyrics: Boolean,
     onRetry: () -> Unit,
     onShare: () -> Unit,
+    offsetMs: Long,
+    onAdjustSync: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
@@ -565,6 +658,11 @@ private fun FrikiMusicLyricsMenu(
             onClick = onRetry,
         )
         if (hasLyrics) {
+            FrikiMusicMenuItem(
+                icon = Icons.Default.Tune,
+                label = if (offsetMs == 0L) "Adelantar o atrasar letra" else "Adelantar o atrasar letra (${formatOffset(offsetMs)})",
+                onClick = onAdjustSync,
+            )
             FrikiMusicMenuItem(
                 icon = Icons.Default.Share,
                 label = "Compartir letra",
@@ -604,4 +702,106 @@ private fun frikiMusicFormatTime(ms: Long): String {
     val minutes = totalSeconds / 60
     val seconds = totalSeconds % 60
     return "%d:%02d".format(minutes, seconds)
+}
+
+private const val CONTROLS_AUTO_HIDE_MS = 6_000L
+private const val OFFSET_STEP_MS = 250L
+
+private fun formatOffset(ms: Long): String {
+    val sign = if (ms < 0) "-" else if (ms > 0) "+" else ""
+    return "%s%.2f s".format(java.util.Locale.US, sign, kotlin.math.abs(ms) / 1000.0)
+}
+
+/** Barra para adelantar (+) o atrasar (−) la letra, con pulsación larga para repetir. */
+@Composable
+private fun LyricsOffsetEditor(
+    offsetMs: Long,
+    onOffsetChange: (Long) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val currentOffset = rememberUpdatedState(offsetMs)
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.55f))
+                .clickable(role = Role.Button, onClick = onClose),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Default.Close, contentDescription = "Cerrar ajuste", tint = Color.White)
+        }
+        Spacer(Modifier.width(10.dp))
+        Row(
+            modifier = Modifier
+                .height(52.dp)
+                .widthIn(min = 200.dp, max = 280.dp)
+                .weight(1f, fill = false)
+                .clip(RoundedCornerShape(26.dp))
+                .background(Color.Black.copy(alpha = 0.55f))
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OffsetRepeatButton(
+                icon = Icons.Default.Remove,
+                description = "Atrasar letra",
+                onStep = { onOffsetChange(currentOffset.value - OFFSET_STEP_MS) },
+            )
+            Text(
+                text = formatOffset(offsetMs).let { if (offsetMs == 0L) "0.00 s" else it },
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { onOffsetChange(0L) },
+                    )
+                    .semantics { contentDescription = "Tocar para restablecer" },
+            )
+            OffsetRepeatButton(
+                icon = Icons.Default.Add,
+                description = "Adelantar letra",
+                onStep = { onOffsetChange(currentOffset.value + OFFSET_STEP_MS) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun OffsetRepeatButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    onStep: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val latestStep = rememberUpdatedState(onStep)
+    LaunchedEffect(pressed) {
+        if (!pressed) return@LaunchedEffect
+        latestStep.value()
+        delay(400)
+        while (true) {
+            latestStep.value()
+            delay(90)
+        }
+    }
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = {}),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = description, tint = Color.White)
+    }
 }

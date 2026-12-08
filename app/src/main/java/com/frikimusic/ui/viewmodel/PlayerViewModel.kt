@@ -50,6 +50,7 @@ class PlayerViewModel @Inject constructor(
 
         private const val CROSSFADE_PRELOAD_LEAD_MS = 50_000L
         private const val CROSSFADE_ARM_LEAD_MS = 6_000L
+        private const val LYRICS_OFFSET_LIMIT_MS = 30_000L
     }
 
      
@@ -80,6 +81,13 @@ class PlayerViewModel @Inject constructor(
 
     private val _currentLyricIndex = MutableStateFlow(-1)
     val currentLyricIndex: StateFlow<Int> = _currentLyricIndex.asStateFlow()
+
+    private val lyricsOffsetPrefs by lazy {
+        appContext.getSharedPreferences("lyrics_offsets", android.content.Context.MODE_PRIVATE)
+    }
+    /** Ajuste manual de sincronía (ms). Positivo = la letra se adelanta, negativo = se atrasa. */
+    private val _lyricsOffsetMs = MutableStateFlow(0L)
+    val lyricsOffsetMs: StateFlow<Long> = _lyricsOffsetMs.asStateFlow()
 
     private val _showLyrics = MutableStateFlow(false)
     val showLyrics: StateFlow<Boolean> = _showLyrics.asStateFlow()
@@ -137,6 +145,7 @@ class PlayerViewModel @Inject constructor(
                 crossfadeTriggeredSongId = null
                 midpointPreloadedSongId = null
                 song?.let {
+                    _lyricsOffsetMs.value = lyricsOffsetPrefs.getLong(it.id, 0L)
                     _lyrics.value = emptyList()
                     _currentLyricIndex.value = -1
                     _lyricsSource.value = null
@@ -345,7 +354,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     private fun updateCurrentLyric() {
-        val currentMs = progress.value
+        val currentMs = progress.value + _lyricsOffsetMs.value
         val lines = _lyrics.value
         if (lines.isEmpty()) return
 
@@ -353,6 +362,17 @@ class PlayerViewModel @Inject constructor(
         if (index != _currentLyricIndex.value) {
             _currentLyricIndex.value = index
         }
+    }
+
+    fun setLyricsOffset(offsetMs: Long) {
+        val clamped = offsetMs.coerceIn(-LYRICS_OFFSET_LIMIT_MS, LYRICS_OFFSET_LIMIT_MS)
+        _lyricsOffsetMs.value = clamped
+        currentSong.value?.id?.let { id ->
+            lyricsOffsetPrefs.edit().apply {
+                if (clamped == 0L) remove(id) else putLong(id, clamped)
+            }.apply()
+        }
+        updateCurrentLyric()
     }
 
     fun toggleLyrics() {

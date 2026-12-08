@@ -55,4 +55,16 @@ class TtmlLyricsParserTest {
         assertEquals("Plain line without words", lines[0].text)
         assertTrue(lines[0].words.isEmpty())
     }
+
+    @Test
+    fun `syllable spans inside a word are not split with spaces`() {
+        val xml = """<tt xmlns="http://www.w3.org/ns/ttml"><body><div>
+            <p begin="1.0s" end="4.0s"><span begin="1.0s" end="1.4s">Tú</span> <span begin="1.4s" end="1.8s">me</span> <span begin="1.8s" end="2.1s">en</span><span begin="2.1s" end="2.4s">tien</span><span begin="2.4s" end="2.8s">des</span></p>
+        </div></body></tt>"""
+
+        val line = TtmlLyricsParser.parse(xml).single()
+
+        assertEquals("Tú me entiendes", line.text)
+        assertEquals(5, line.words.size)
+    }
 }
