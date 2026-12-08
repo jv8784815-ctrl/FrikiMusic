@@ -30,11 +30,17 @@ workflows:
     scripts:
       - name: Dar permiso a gradlew
         script: chmod +x ./gradlew
-      - name: Instalar NDK
+      - name: Configurar NDK
         script: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "ndk;27.2.12479018"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> $CM_ENV
+          SDK_DIR="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          NDK_DIR="${NDK_HOME:-}"
+          if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
+            NDK_DIR="$(ls -d "$SDK_DIR"/ndk/* | sort -V | tail -1)"
+          fi
+          echo "NDK elegido: $NDK_DIR"
+          ls "$NDK_DIR/toolchains/llvm/prebuilt"
+          echo "ANDROID_NDK_HOME=$NDK_DIR" >> $CM_ENV
+          echo "NDK_HOME=$NDK_DIR" >> $CM_ENV
       - name: Instalar Rust y cargo-ndk
         script: |
           curl https://sh.rustup.rs -sSf | sh -s -- -y
