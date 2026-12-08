@@ -161,7 +161,7 @@ fun StatisticsScreen(
                 },
                 actions = {
                     IconButton(onClick = wrappedViewModel::openDemo) {
-                        Icon(Icons.Filled.Science, contentDescription = "Probar Wrapped")
+                        Icon(Icons.Filled.Science, contentDescription = "Probar resumen")
                     }
                     IconButton(
                         onClick = {
@@ -169,7 +169,7 @@ fun StatisticsScreen(
                             showWrappedPicker = true
                         }
                     ) {
-                        Icon(Icons.Filled.AutoAwesome, contentDescription = "Wrapped")
+                        Icon(Icons.Filled.AutoAwesome, contentDescription = "Resumen del mes")
                     }
                     val data = (screenState as? StatsScreenState.Success)?.data
                     if (data != null && data.availableYears.size > 1) {

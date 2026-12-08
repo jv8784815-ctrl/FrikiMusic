@@ -1,8 +1,17 @@
 package com.frikimusic.ui.screens
 
+import android.Manifest
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -44,6 +53,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -89,6 +99,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import coil3.compose.AsyncImage
 import coil3.network.NetworkHeaders
@@ -97,6 +108,7 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import com.frikimusic.data.model.WrappedArtist
 import com.frikimusic.data.model.WrappedData
+import com.frikimusic.data.model.WrappedGenre
 import com.frikimusic.data.model.WrappedSong
 import com.frikimusic.data.model.artworkAtSize
 import com.frikimusic.data.repository.WrappedSongPreview
@@ -121,7 +133,7 @@ private val WrappedInk = Color(0xFF07050D)
 private val Lime = Color(0xFFD7FF4A)
 private val SpanishLocale = Locale("es")
 
-private enum class WrappedPage { Intro, Minutes, TopArtist, TopArtists, TopSong, TopSongs, Habits, Streak, Summary }
+private enum class WrappedPage { Intro, Minutes, TopArtist, TopArtists, TopSong, TopSongs, Genres, Habits, Streak, Summary }
 
 private class WrappedPalette(
     val base: Color,
@@ -148,6 +160,9 @@ private val SongPalette = WrappedPalette(
 private val SongsPalette = WrappedPalette(
     Color(0xFF060C1C), listOf(Color(0xFF2F6BFF), Color(0xFF2FE0D0), Color(0xFF9B6BFF)), Color(0xFF9CF5EA), Color(0xFFCFDBFF),
 )
+private val GenresPalette = WrappedPalette(
+    Color(0xFF12061A), listOf(Color(0xFFFF5A3D), Color(0xFF7A4DFF), Color(0xFF2FE0D0)), Lime, Color(0xFFFFD9CF),
+)
 private val HabitsPalette = WrappedPalette(
     Color(0xFF0A0A1E), listOf(Color(0xFF5B3DFF), Color(0xFFFF4FD8), Color(0xFF3DFFB5)), Lime, Color(0xFFD5D0FF),
 )
@@ -165,6 +180,7 @@ private fun paletteFor(page: WrappedPage): WrappedPalette = when (page) {
     WrappedPage.TopArtists -> ArtistsPalette
     WrappedPage.TopSong -> SongPalette
     WrappedPage.TopSongs -> SongsPalette
+    WrappedPage.Genres -> GenresPalette
     WrappedPage.Habits -> HabitsPalette
     WrappedPage.Streak -> StreakPalette
     WrappedPage.Summary -> SummaryPalette
@@ -177,6 +193,7 @@ private fun pagesFor(data: WrappedData): List<WrappedPage> = buildList {
     if (data.topArtists.size >= 2) add(WrappedPage.TopArtists)
     if (data.topSongs.isNotEmpty()) add(WrappedPage.TopSong)
     if (data.topSongs.size >= 2) add(WrappedPage.TopSongs)
+    if (!data.topGenres.isNullOrEmpty()) add(WrappedPage.Genres)
     add(WrappedPage.Habits)
     if (data.longestStreak >= 2 || data.newArtists > 0) add(WrappedPage.Streak)
     add(WrappedPage.Summary)
@@ -215,6 +232,34 @@ private fun WrappedContent(data: WrappedData, preview: WrappedSongPreview, onDis
     val progress = remember(index) { Animatable(0f) }
     val page = pages[index]
     val layer = rememberGraphicsLayer()
+    var pendingSave by remember { mutableStateOf<Bitmap?>(null) }
+    val storagePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val bitmap = pendingSave
+        pendingSave = null
+        if (bitmap != null) {
+            val saved = granted && saveWrappedImage(context, bitmap, "FrikiMusic_${data.monthKey}_${System.currentTimeMillis()}")
+            Toast.makeText(
+                context,
+                if (saved) "Imagen guardada en la galería" else "No se pudo guardar la imagen",
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+    fun saveOrRequest(bitmap: Bitmap) {
+        val needsPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            pendingSave = bitmap
+            storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            return
+        }
+        val saved = saveWrappedImage(context, bitmap, "FrikiMusic_${data.monthKey}_${System.currentTimeMillis()}")
+        Toast.makeText(
+            context,
+            if (saved) "Imagen guardada en la galería" else "No se pudo guardar la imagen",
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
 
     LaunchedEffect(index, paused) {
         if (paused || index >= pages.lastIndex) return@LaunchedEffect
@@ -226,7 +271,6 @@ private fun WrappedContent(data: WrappedData, preview: WrappedSongPreview, onDis
     val topSong = data.topSongs.firstOrNull()
     val previewPlaying by preview.isPlaying.collectAsState()
 
-    // Se empieza a guardar la canción en cuanto se abre el Wrapped (en la prueba pasa en ese momento).
     LaunchedEffect(topSong?.songId) {
         if (topSong != null) preview.ensureCached(topSong)
     }
@@ -248,7 +292,6 @@ private fun WrappedContent(data: WrappedData, preview: WrappedSongPreview, onDis
     val backdrop by animateColorAsState(paletteFor(page).base, tween(600), label = "wrappedBackdrop")
 
     Box(modifier = Modifier.fillMaxSize().background(backdrop)) {
-        // Capa de toques: izquierda = atrás, resto = adelante, mantener = pausa.
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -302,7 +345,6 @@ private fun WrappedContent(data: WrappedData, preview: WrappedSongPreview, onDis
                 }
             }
 
-            // Tarjeta 9:16: es exactamente lo que se comparte.
             BoxWithConstraints(
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
@@ -332,6 +374,7 @@ private fun WrappedContent(data: WrappedData, preview: WrappedSongPreview, onDis
                             WrappedPage.TopArtists -> TopArtistsPage(data, data.topArtists, tint)
                             WrappedPage.TopSong -> TopSongPage(data, data.topSongs.first(), tint, previewPlaying)
                             WrappedPage.TopSongs -> TopSongsPage(data, data.topSongs, tint)
+                            WrappedPage.Genres -> GenresPage(data, tint)
                             WrappedPage.Habits -> HabitsPage(data, tint)
                             WrappedPage.Streak -> StreakPage(data, tint)
                             WrappedPage.Summary -> SummaryPage(data, tint)
@@ -347,32 +390,54 @@ private fun WrappedContent(data: WrappedData, preview: WrappedSongPreview, onDis
                     .padding(horizontal = 24.dp, vertical = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Button(
-                    onClick = {
-                        sharePause = true
-                        scope.launch {
-                            val bitmap = layer.toImageBitmap().asAndroidBitmap()
-                            shareWrappedImage(
-                                context,
-                                bitmap,
-                                "Mi ${wrappedMonthLabel(data.monthKey)} en FrikiMusic — https://$WEB_LABEL/",
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text("Compartir esta pantalla", fontWeight = FontWeight.Bold)
+                    Button(
+                        onClick = {
+                            sharePause = true
+                            scope.launch {
+                                val bitmap = layer.toImageBitmap().asAndroidBitmap()
+                                saveOrRequest(bitmap)
+                            }
+                        },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.White.copy(alpha = 0.16f),
+                            contentColor = Color.White,
+                        ),
+                    ) {
+                        Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Descargar", fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                        onClick = {
+                            sharePause = true
+                            scope.launch {
+                                val bitmap = layer.toImageBitmap().asAndroidBitmap()
+                                shareWrappedImage(
+                                    context,
+                                    bitmap,
+                                    "Mi ${wrappedMonthLabel(data.monthKey)} en FrikiMusic — https://$WEB_LABEL/",
+                                )
+                            }
+                        },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
+                    ) {
+                        Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Compartir", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
     }
 }
-
-// ───────────────────────── Fondo y marco ─────────────────────────
 
 @Composable
 private fun Aurora(palette: WrappedPalette, tint: Color?, rings: Boolean, modifier: Modifier = Modifier) {
@@ -450,31 +515,42 @@ private fun Stage(
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
                 .padding(start = 22.dp, end = 22.dp, top = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
-            Text(
-                text = BRAND_GLYPH,
-                style = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Black),
-                color = Color.White,
-            )
-            Spacer(Modifier.width(10.dp))
-            SmallCaps("Wrapped", color = Color.White.copy(alpha = 0.9f))
+            Column {
+                Text(
+                    text = "${wrappedMonthName(data.month)} ${data.year}",
+                    style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+                    color = Color.White,
+                )
+                Spacer(Modifier.height(2.dp))
+                SmallCaps("Resumen mensual", color = Color.White.copy(alpha = 0.62f), size = 10.sp)
+            }
             Spacer(Modifier.weight(1f))
-            SmallCaps(
-                "${wrappedMonthName(data.month).take(3)} ${data.year}",
-                color = Color.White.copy(alpha = 0.7f),
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = BRAND_GLYPH,
+                        style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Black),
+                        color = Color.White,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "FrikiMusic",
+                        style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+                        color = Color.White,
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = WEB_LABEL,
+                    style = TextStyle(fontSize = 11.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.Medium),
+                    color = Color.White.copy(alpha = 0.66f),
+                )
+            }
         }
-        Text(
-            text = WEB_LABEL,
-            style = TextStyle(fontSize = 12.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Medium),
-            color = Color.White.copy(alpha = 0.7f),
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 20.dp),
-        )
     }
 }
-
-// ───────────────────────── Utilidades ─────────────────────────
 
 @Composable
 private fun photoRequest(url: String): ImageRequest {
@@ -609,8 +685,6 @@ private fun StatBlock(value: String, label: String, soft: Color) {
         SmallCaps(label, color = soft.copy(alpha = 0.75f), size = 10.sp)
     }
 }
-
-// ───────────────────────── Pantallas ─────────────────────────
 
 @Composable
 private fun IntroPage(data: WrappedData, tint: Color) {
@@ -1165,6 +1239,93 @@ private fun StreakPage(data: WrappedData, tint: Color) {
 }
 
 @Composable
+private fun GenreBar(genre: WrappedGenre, highlighted: Boolean, accent: Color) {
+    var started by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(350)
+        started = true
+    }
+    val fill by animateFloatAsState(
+        targetValue = if (started) genre.percent / 100f else 0f,
+        animationSpec = tween(900, easing = FastOutSlowInEasing),
+        label = "wrappedGenreBar",
+    )
+    Column {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = genre.name,
+                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "${genre.percent} %",
+                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Black),
+                color = if (highlighted) accent else Color.White.copy(alpha = 0.8f),
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(Color.White.copy(alpha = 0.16f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(fill.coerceIn(0f, 1f))
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(if (highlighted) accent else Color.White.copy(alpha = 0.72f))
+            )
+        }
+    }
+}
+
+@Composable
+private fun GenresPage(data: WrappedData, tint: Color) {
+    val genres = data.topGenres.orEmpty()
+    val top = genres.firstOrNull()
+    Stage(data, GenresPalette, tint, rings = true) {
+        Column(
+            modifier = Modifier.pagePadding(),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column {
+                Reveal(0) { Pill("Tu género del mes", Lime) }
+                Spacer(Modifier.height(22.dp))
+                if (top != null) {
+                    Reveal(150) {
+                        FitText(
+                            text = top.name,
+                            maxSize = 76.sp,
+                            modifier = Modifier.fillMaxWidth(),
+                            lines = if (top.name.length > 9) 2 else 1,
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Reveal(300) {
+                        Text(
+                            text = "${top.percent} % de lo que escuchaste",
+                            style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium),
+                            color = GenresPalette.soft,
+                        )
+                    }
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                genres.forEachIndexed { i, genre ->
+                    Reveal(450 + i * 120) { GenreBar(genre, i == 0, GenresPalette.accent) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SummaryPage(data: WrappedData, tint: Color) {
     val artist = data.topArtists.firstOrNull()
     Stage(data, SummaryPalette, tint, rings = false) {
@@ -1202,6 +1363,10 @@ private fun SummaryPage(data: WrappedData, tint: Color) {
                     StatBlock(formatCount(data.uniqueSongs), "canciones", SummaryPalette.soft)
                     StatBlock(formatCount(data.uniqueArtists), "artistas", SummaryPalette.soft)
                 }
+                data.topGenres.orEmpty().firstOrNull()?.let { genre ->
+                    Spacer(Modifier.height(14.dp))
+                    StatBlock(genre.name, "género principal", SummaryPalette.soft)
+                }
             }
             Column {
                 HorizontalDivider(color = Color.White.copy(alpha = 0.22f))
@@ -1233,6 +1398,26 @@ private fun SummaryPage(data: WrappedData, tint: Color) {
     }
 }
 
+private fun saveWrappedImage(context: Context, bitmap: Bitmap, name: String): Boolean = runCatching {
+    val resolver = context.contentResolver
+    val values = ContentValues().apply {
+        put(MediaStore.Images.Media.DISPLAY_NAME, "$name.png")
+        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/FrikiMusic")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+    }
+    val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return@runCatching false
+    val written = resolver.openOutputStream(uri)?.use { out -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, out) } ?: false
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        values.clear()
+        values.put(MediaStore.Images.Media.IS_PENDING, 0)
+        resolver.update(uri, values, null, null)
+    }
+    written
+}.getOrDefault(false)
+
 private fun shareWrappedImage(context: Context, bitmap: Bitmap, text: String) {
     runCatching {
         val folder = File(context.cacheDir, "shared").apply { mkdirs() }
@@ -1245,7 +1430,7 @@ private fun shareWrappedImage(context: Context, bitmap: Bitmap, text: String) {
             putExtra(Intent.EXTRA_TEXT, text)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(intent, "Compartir Wrapped"))
+        context.startActivity(Intent.createChooser(intent, "Compartir resumen"))
     }
 }
 
@@ -1258,10 +1443,10 @@ fun WrappedMonthPickerDialog(
     val current = remember { java.time.YearMonth.now().let { "%04d-%02d".format(it.year, it.monthValue) } }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Wrapped") },
+        title = { Text("Resumen mensual") },
         text = {
             if (months.isEmpty()) {
-                Text("Todavía no hay suficientes reproducciones para armar un Wrapped.")
+                Text("Todavía no hay suficientes reproducciones para armar tu resumen.")
             } else {
                 Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                     months.forEach { key ->

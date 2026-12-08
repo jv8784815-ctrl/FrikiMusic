@@ -16,6 +16,12 @@ data class WrappedArtist(
     val listenedSeconds: Int,
 )
 
+data class WrappedGenre(
+    val name: String,
+    val seconds: Long,
+    val percent: Int,
+)
+
 data class WrappedData(
     val monthKey: String,
     val year: Int,
@@ -35,4 +41,6 @@ data class WrappedData(
     val newArtists: Int,
     val previousTotalSeconds: Long?,
     val inProgress: Boolean = false,
+    val artistPool: List<WrappedArtist>? = null,
+    val topGenres: List<WrappedGenre>? = null,
 )

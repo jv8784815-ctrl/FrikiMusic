@@ -30,8 +30,6 @@ class WrappedViewModel @Inject constructor(
     private var checkedThisSession = false
 
     init {
-        // Último día del mes: se guarda la canción más escuchada para que el Wrapped
-        // del día siguiente la tenga lista al instante.
         viewModelScope.launch {
             delay(8_000)
             runCatching { preview.prefetchIfDue() }
@@ -48,7 +46,7 @@ class WrappedViewModel @Inject constructor(
                 repository.markPrompted(key)
                 loaded
             }
-            if (data != null) _wrapped.value = data
+            if (data != null) _wrapped.value = withContext(Dispatchers.IO) { repository.withGenres(data) }
         }
     }
 
@@ -61,13 +59,13 @@ class WrappedViewModel @Inject constructor(
     fun open(key: String) {
         viewModelScope.launch {
             val data = withContext(Dispatchers.Default) { repository.load(key) }
-            if (data != null) _wrapped.value = data
+            if (data != null) _wrapped.value = withContext(Dispatchers.IO) { repository.withGenres(data) }
         }
     }
 
     fun openDemo() {
         viewModelScope.launch {
-            val data = withContext(Dispatchers.Default) { repository.demo() }
+            val data = withContext(Dispatchers.IO) { repository.demoWithGenres() }
             _wrapped.value = data
         }
     }

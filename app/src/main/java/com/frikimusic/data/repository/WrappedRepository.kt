@@ -4,6 +4,7 @@ import android.content.Context
 import com.frikimusic.data.model.PlayEvent
 import com.frikimusic.data.model.WrappedArtist
 import com.frikimusic.data.model.WrappedData
+import com.frikimusic.data.model.WrappedGenre
 import com.frikimusic.data.model.WrappedSong
 import com.frikimusic.data.model.primaryArtistName
 import com.google.gson.Gson
@@ -21,6 +22,7 @@ class WrappedRepository @Inject constructor(
     @ApplicationContext context: Context,
     private val history: PlayHistoryRepository,
     private val artistPhotos: ArtistPhotoRepository,
+    private val artistGenres: ArtistGenreRepository,
 ) {
     private val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val gson = Gson()
@@ -58,9 +60,43 @@ class WrappedRepository @Inject constructor(
         )
     }
 
+    suspend fun withGenres(data: WrappedData): WrappedData {
+        if (!data.topGenres.isNullOrEmpty()) return data
+        val pool = (data.artistPool ?: data.topArtists)
+            .filterNot { it.name.startsWith(SAMPLE_ARTIST_PREFIX) }
+            .take(GENRE_ARTISTS)
+        if (pool.isEmpty()) return data
+        val byArtist = artistGenres.genresFor(pool.map { it.name })
+        val totals = LinkedHashMap<String, Long>()
+        pool.forEach { artist ->
+            val genre = byArtist[artist.name] ?: return@forEach
+            totals[genre] = (totals[genre] ?: 0L) + artist.listenedSeconds.toLong().coerceAtLeast(1L)
+        }
+        if (totals.isEmpty()) return data
+        val sum = totals.values.sum().coerceAtLeast(1L)
+        val genres = totals.entries
+            .sortedByDescending { it.value }
+            .take(GENRE_COUNT)
+            .map { WrappedGenre(it.key, it.value, (it.value * 100 / sum).toInt().coerceAtLeast(1)) }
+        return data.copy(topGenres = genres)
+    }
+
+    suspend fun demoWithGenres(): WrappedData {
+        val enriched = withGenres(demo())
+        if (!enriched.topGenres.isNullOrEmpty()) return enriched
+        return enriched.copy(
+            topGenres = listOf(
+                WrappedGenre("Rap", 52_000L, 48),
+                WrappedGenre("Trap", 26_000L, 24),
+                WrappedGenre("Pop", 17_000L, 16),
+                WrappedGenre("Rock", 13_000L, 12),
+            ),
+        )
+    }
+
     private fun padArtists(real: List<WrappedArtist>): List<WrappedArtist> {
         val filler = (1..TOP_COUNT).map {
-            WrappedArtist(name = "Artista de ejemplo $it", thumbnailUrl = "", plays = 60 - it * 8, listenedSeconds = (60 - it * 8) * 210)
+            WrappedArtist(name = "$SAMPLE_ARTIST_PREFIX $it", thumbnailUrl = "", plays = 60 - it * 8, listenedSeconds = (60 - it * 8) * 210)
         }
         return (real + filler.drop(real.size)).take(TOP_COUNT)
     }
@@ -70,7 +106,7 @@ class WrappedRepository @Inject constructor(
             WrappedSong(
                 songId = "demo_$it",
                 title = "Canción de ejemplo $it",
-                artist = "Artista de ejemplo $it",
+                artist = "$SAMPLE_ARTIST_PREFIX $it",
                 thumbnailUrl = "",
                 plays = 40 - it * 6,
                 listenedSeconds = (40 - it * 6) * 200,
@@ -219,6 +255,7 @@ class WrappedRepository @Inject constructor(
             hourSeconds = hourSeconds.toList(),
             weekdaySeconds = weekdaySeconds.toList(),
             topArtists = artists.take(TOP_COUNT),
+            artistPool = artists.take(POOL_COUNT).map { it.copy(thumbnailUrl = "") },
             topSongs = songs.take(TOP_COUNT),
             newArtists = newArtists,
             previousTotalSeconds = previousTotal,
@@ -247,5 +284,9 @@ class WrappedRepository @Inject constructor(
         const val KEY_LAST_PROMPT = "last_prompt_key"
         const val MIN_PLAYS = 10
         const val TOP_COUNT = 5
+        const val POOL_COUNT = 12
+        const val GENRE_ARTISTS = 10
+        const val GENRE_COUNT = 4
+        const val SAMPLE_ARTIST_PREFIX = "Artista de ejemplo"
     }
 }
