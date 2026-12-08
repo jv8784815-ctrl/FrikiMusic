@@ -70,3 +70,51 @@ workflows:
         notify:
           success: true
           failure: true
+
+  android-release-rust:
+    name: FrikiMusic APK RELEASE (con motor Rust)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      java: 17
+      android_signing:
+        - friki_keystore
+    scripts:
+      - name: Dar permiso a gradlew
+        script: chmod +x ./gradlew
+      - name: Configurar NDK
+        script: |
+          SDK_DIR="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          NDK_DIR="${NDK_HOME:-}"
+          if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
+            NDK_DIR="$(ls -d "$SDK_DIR"/ndk/* | sort -V | tail -1)"
+          fi
+          echo "NDK elegido: $NDK_DIR"
+          ls "$NDK_DIR/toolchains/llvm/prebuilt"
+          echo "ANDROID_NDK_HOME=$NDK_DIR" >> $CM_ENV
+          echo "NDK_HOME=$NDK_DIR" >> $CM_ENV
+      - name: Instalar Rust y cargo-ndk
+        script: |
+          curl https://sh.rustup.rs -sSf | sh -s -- -y
+          source "$HOME/.cargo/env"
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          cargo install cargo-ndk
+          echo "PATH=$HOME/.cargo/bin:$PATH" >> $CM_ENV
+      - name: Compilar APK release con motor Rust
+        script: |
+          ./gradlew assembleRelease \
+            -PFRIKI_RUST_REQUIRED=true \
+            -PFRIKI_STORE_FILE="$CM_KEYSTORE_PATH" \
+            -PFRIKI_STORE_PASS="$CM_KEYSTORE_PASSWORD" \
+            -PFRIKI_KEY_ALIAS="$CM_KEY_ALIAS" \
+            -PFRIKI_KEY_PASS="$CM_KEY_PASSWORD" \
+            --no-daemon
+    artifacts:
+      - app/build/outputs/apk/release/*.apk
+    publishing:
+      email:
+        recipients:
+          - jv8784815@gmail.com
+        notify:
+          success: true
+          failure: true
