@@ -295,6 +295,14 @@ class MusicRepository @Inject constructor(
             .shuffled()
     }
 
+    suspend fun getSimilarArtistSongs(seedArtist: String, relatedLimit: Int = 8, perArtist: Int = 12): List<Song> =
+        kotlinx.coroutines.coroutineScope {
+            val related = requestOrNull { getRelatedArtists(seedArtist) }.orEmpty().shuffled().take(relatedLimit)
+            related.map { artist ->
+                async { requestOrNull { innerTubeService.getArtistSongs(artist.name) }.orEmpty().shuffled().take(perArtist) }
+            }.awaitAll().flatten().distinctBy { it.id }
+        }
+
     private suspend fun <T> requestOrNull(block: suspend () -> T): T? =
         try {
             block()

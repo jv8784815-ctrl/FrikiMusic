@@ -38,7 +38,7 @@ class PlaylistDetailViewModel @Inject constructor(
             try {
                 if (source == PlaylistSource.SPOTIFY) {
                     _songs.value = emptyList()
-                    val tracks = spotify.playlistTracks(id, 100, 0).getOrThrow().items.mapNotNull { it.track }
+                    val tracks = spotify.allPlaylistTracks(id)
                     val resolved = mutableListOf<Song>()
                     for (chunk in tracks.chunked(10)) {
                         resolved += spotify.mapTracks(chunk)

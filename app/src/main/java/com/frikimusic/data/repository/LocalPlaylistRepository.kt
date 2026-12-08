@@ -61,8 +61,52 @@ class LocalPlaylistRepository @Inject constructor(
         updateOne(id) { it.copy(name = newName) }
     }
 
+    fun findBySpotifyId(spotifyId: String): LocalPlaylist? =
+        _playlists.value.firstOrNull { it.spotifyId == spotifyId }
+
+    fun isSpotifyDismissed(spotifyId: String): Boolean =
+        preferences.getStringSet(DISMISSED_KEY, emptySet())?.contains(spotifyId) == true
+
+    fun clearSpotifyDismissed() {
+        preferences.edit().remove(DISMISSED_KEY).apply()
+    }
+
+    fun upsertSpotifyPlaylist(spotifyId: String, name: String, coverUrl: String?): LocalPlaylist {
+        findBySpotifyId(spotifyId)?.let { existing ->
+            val needsCover = !coverUrl.isNullOrBlank() && (existing.coverUri == null || existing.coverUri.startsWith("http")) && existing.coverUri != coverUrl
+            if (!needsCover) return existing
+            updateOne(existing.id) { it.copy(coverUri = coverUrl, coverIsVideo = false) }
+            return get(existing.id) ?: existing
+        }
+        val playlist = LocalPlaylist(
+            id = UUID.randomUUID().toString(),
+            name = name.ifBlank { "Playlist de Spotify" },
+            coverUri = coverUrl?.takeIf { it.isNotBlank() },
+            spotifyId = spotifyId,
+        )
+        update { it + playlist }
+        return playlist
+    }
+
+    fun appendSpotifySongs(id: String, songs: List<Song>, trackIds: List<String>, total: Int?) {
+        updateOne(id) { current ->
+            val known = current.songs.map { it.id }.toHashSet()
+            val fresh = songs.filter { known.add(it.id) }
+            current.copy(
+                songs = current.songs + fresh,
+                spotifyTrackIds = ((current.spotifyTrackIds ?: emptyList()) + trackIds).distinct(),
+                spotifyTotal = total ?: current.spotifyTotal,
+            )
+        }
+    }
+
     fun delete(id: String) {
         val existing = get(id)
+        existing?.spotifyId?.let { spotifyId ->
+            val dismissed = (preferences.getStringSet(DISMISSED_KEY, emptySet()) ?: emptySet()).toMutableSet()
+            dismissed.add(spotifyId)
+            preferences.edit().putStringSet(DISMISSED_KEY, dismissed).apply()
+        }
         update { list -> list.filterNot { it.id == id } }
         existing?.coverUri?.let { runCatching { File(it).takeIf(File::exists)?.delete() } }
          
@@ -145,9 +189,11 @@ class LocalPlaylistRepository @Inject constructor(
     }
 
     private fun update(transform: (List<LocalPlaylist>) -> List<LocalPlaylist>) {
-        val updated = transform(_playlists.value)
-        _playlists.value = updated
-        preferences.edit().putString(PLAYLISTS_KEY, gson.toJson(updated)).apply()
+        synchronized(this) {
+            val updated = transform(_playlists.value)
+            _playlists.value = updated
+            preferences.edit().putString(PLAYLISTS_KEY, gson.toJson(updated)).apply()
+        }
     }
 
     private fun readPlaylists(): List<LocalPlaylist> = runCatching {
@@ -157,6 +203,7 @@ class LocalPlaylistRepository @Inject constructor(
     private companion object {
         const val PREFERENCES_NAME = "frikimusic_local_playlists"
         const val PLAYLISTS_KEY = "playlists"
+        const val DISMISSED_KEY = "spotify_dismissed_ids"
         const val COVERS_DIR_NAME = "playlist_covers"
     }
 }

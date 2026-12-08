@@ -159,7 +159,7 @@ class PlayerViewModel @Inject constructor(
                 if (ended) {
                     if (queueManager.hasNext()) {
                         playNext()
-                    } else if (repeatMode.value == RepeatMode.ALL) {
+                    } else if (repeatMode.value == RepeatMode.ALL && !queueManager.skipPlayed.value) {
                         playNext()
                     } else {
                         val radioSeedArtist = queueManager.radioSeedArtist.value

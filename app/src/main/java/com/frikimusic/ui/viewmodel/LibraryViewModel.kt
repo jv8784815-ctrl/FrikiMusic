@@ -34,6 +34,7 @@ class LibraryViewModel @Inject constructor(
     val spotifySignedIn = spotify.authenticated
     val spotifyLiked = spotify.likedSongs
     val spotifyPlaylists = spotify.playlists
+    val spotifyImporting = spotify.importing
     private val _liked = MutableStateFlow<List<Song>>(emptyList()); val liked = _liked.asStateFlow()
     val localLiked = localLibrary.likedSongs
     val offlineTracks = offlineLibrary.tracks
@@ -45,7 +46,7 @@ class LibraryViewModel @Inject constructor(
     init {
         if (_signedIn.value) refresh()
         viewModelScope.launch {
-            if (spotify.restoreSession()) runCatching { spotify.syncUserContent() }
+            if (spotify.restoreSession()) { spotify.startAutoSync(); runCatching { spotify.syncUserContent() } }
         }
     }
     fun onLoginResult() { _signedIn.value = sync.isSignedIn(); if (_signedIn.value) refresh() }

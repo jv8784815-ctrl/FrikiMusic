@@ -40,6 +40,28 @@ class QueueManager @Inject constructor(
     )
     val repeatMode: StateFlow<RepeatMode> = _repeatMode.asStateFlow()
 
+    private val _skipPlayed = MutableStateFlow(prefs.getBoolean(KEY_SKIP_PLAYED, false))
+    val skipPlayed: StateFlow<Boolean> = _skipPlayed.asStateFlow()
+
+    private val playedIds = HashSet<String>()
+
+    fun setSkipPlayed(value: Boolean) {
+        _skipPlayed.value = value
+        prefs.edit().putBoolean(KEY_SKIP_PLAYED, value).apply()
+    }
+
+    private fun markCurrentPlayed() {
+        getCurrentSong()?.let { playedIds.add(it.id) }
+    }
+
+    private fun nextUnplayedIndex(from: Int): Int {
+        val list = _queue.value
+        for (i in (from + 1) until list.size) {
+            if (list[i].id !in playedIds) return i
+        }
+        return -1
+    }
+
     private val _isShuffled = MutableStateFlow(false)
     val isShuffled: StateFlow<Boolean> = _isShuffled.asStateFlow()
 
@@ -60,6 +82,7 @@ class QueueManager @Inject constructor(
 
     fun setQueue(songs: List<Song>, startIndex: Int = 0, radioSeedArtist: String? = null) {
         _radioSeedArtist.value = radioSeedArtist
+        playedIds.clear()
         if (songs.isEmpty()) {
             _originalQueue.value = emptyList()
             _queue.value = emptyList()
@@ -81,6 +104,7 @@ class QueueManager @Inject constructor(
             _queue.value = songs
             _currentIndex.value = startIndex.coerceIn(0, songs.size - 1)
         }
+        markCurrentPlayed()
     }
 
     fun toggleShuffle() {
@@ -152,6 +176,14 @@ class QueueManager @Inject constructor(
             return q[idx]
         }
 
+        if (_skipPlayed.value) {
+            val target = nextUnplayedIndex(idx)
+            if (target < 0) return null
+            _currentIndex.value = target
+            markCurrentPlayed()
+            return q[target]
+        }
+
         return if (idx < q.size - 1) {
             _currentIndex.value = idx + 1
             q[idx + 1]
@@ -192,6 +224,10 @@ class QueueManager @Inject constructor(
             return q.getOrNull(idx)
         }
 
+        if (_skipPlayed.value) {
+            return nextUnplayedIndex(idx).takeIf { it >= 0 }?.let { q[it] }
+        }
+
         return if (idx < q.size - 1) {
             q[idx + 1]
         } else if (effectiveRepeat() == RepeatMode.ALL) {
@@ -203,7 +239,9 @@ class QueueManager @Inject constructor(
 
     fun hasNext(): Boolean {
         if (_queue.value.isEmpty()) return false
-        if (effectiveRepeat() == RepeatMode.ONE || effectiveRepeat() == RepeatMode.ALL) return true
+        if (effectiveRepeat() == RepeatMode.ONE) return true
+        if (_skipPlayed.value) return nextUnplayedIndex(_currentIndex.value) >= 0
+        if (effectiveRepeat() == RepeatMode.ALL) return true
         return _currentIndex.value < _queue.value.size - 1
     }
 
@@ -220,10 +258,12 @@ class QueueManager @Inject constructor(
         if (idx >= 0) {
             _currentIndex.value = idx
         } else {
+            playedIds.clear()
             _originalQueue.value = listOf(song)
             _queue.value = listOf(song)
             _currentIndex.value = 0
         }
+        markCurrentPlayed()
     }
 
     fun toggleLike(song: Song) = localLibrary.toggleLike(song)
@@ -254,5 +294,6 @@ class QueueManager @Inject constructor(
 
     private companion object {
         const val KEY_REPEAT_MODE = "repeat_mode"
+        const val KEY_SKIP_PLAYED = "skip_played_in_queue"
     }
 }

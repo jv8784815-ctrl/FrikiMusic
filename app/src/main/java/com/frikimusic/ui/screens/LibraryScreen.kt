@@ -96,7 +96,10 @@ fun LibraryScreen(
     val youtubeLiked by viewModel.liked.collectAsStateWithLifecycle()
     val localLiked by viewModel.localLiked.collectAsStateWithLifecycle()
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
-    val localPlaylists by localPlaylistsViewModel.playlists.collectAsStateWithLifecycle()
+    val allLocalPlaylists by localPlaylistsViewModel.playlists.collectAsStateWithLifecycle()
+    val localPlaylists = allLocalPlaylists.filter { it.spotifyId == null }
+    val spotifyLocalPlaylists = allLocalPlaylists.filter { it.spotifyId != null }
+    val spotifyImporting by viewModel.spotifyImporting.collectAsStateWithLifecycle()
     val offlineTracks by viewModel.offlineTracks.collectAsStateWithLifecycle()
     val offlineAlbums by viewModel.offlineAlbums.collectAsStateWithLifecycle()
     val loading by viewModel.loading.collectAsStateWithLifecycle()
@@ -114,6 +117,8 @@ fun LibraryScreen(
     val spotifyPlaylists = spotifyPlaylistsRaw.map {
         Playlist(it.id, it.name, it.images.firstOrNull()?.url.orEmpty(), it.tracks?.total ?: 0, source = PlaylistSource.SPOTIFY)
     }
+
+    val spotifyPlaylistCount = maxOf(spotifyLocalPlaylists.size, spotifyPlaylists.size)
 
     val isTest = LocalAppearanceSettings.current.appLook == AppLook.TEST
 
@@ -165,7 +170,7 @@ fun LibraryScreen(
                 youtubeLikeCount = youtubeLiked.size,
                 spotifyLikeCount = spotifyLiked.size,
                 playlistCount = playlists.size,
-                spotifyPlaylistCount = spotifyPlaylists.size,
+                spotifyPlaylistCount = spotifyPlaylistCount,
                 localPlaylistCount = localPlaylists.size,
                 offlineSongCount = offlineTracks.size,
                 offlineAlbumCount = offlineAlbums.size,
@@ -182,7 +187,7 @@ fun LibraryScreen(
                 deviceLibraryViewModel = deviceLibraryViewModel,
             )
             destination == null -> LibraryHome(
-                padding, accentColor, signedIn, spotifySignedIn, localLiked.size, youtubeLiked.size, playlists.size, spotifyLiked.size, spotifyPlaylists.size, offlineTracks.size, offlineAlbums.size,
+                padding, accentColor, signedIn, spotifySignedIn, localLiked.size, youtubeLiked.size, playlists.size, spotifyLiked.size, spotifyPlaylistCount, offlineTracks.size, offlineAlbums.size,
                 connectYoutube, viewModel::signOut, viewModel::signOutSpotify,
                 onLikedClick = { destination = LibraryDestination.LIKED },
                 onPlaylistsClick = { destination = LibraryDestination.PLAYLISTS },
@@ -225,7 +230,7 @@ fun LibraryScreen(
                 youtubeLikeCount = youtubeLiked.size,
                 playlistCount = playlists.size,
                 spotifyLikeCount = spotifyLiked.size,
-                spotifyPlaylistCount = spotifyPlaylists.size,
+                spotifyPlaylistCount = spotifyPlaylistCount,
                 localPlaylistCount = localPlaylists.size,
                 signedIn = signedIn,
                 spotifySignedIn = spotifySignedIn,
@@ -235,7 +240,7 @@ fun LibraryScreen(
                 onSpotify = { source = LibrarySource.SPOTIFY },
             )
             source == null -> SourcePicker(
-                padding, destination!!, localLiked.size, youtubeLiked.size, playlists.size, spotifyLiked.size, spotifyPlaylists.size,
+                padding, destination!!, localLiked.size, youtubeLiked.size, playlists.size, spotifyLiked.size, spotifyPlaylistCount,
                 signedIn, spotifySignedIn,
                 onSpotifyLogin = onSpotifyLogin,
                 onSourceClick = { source = it },
@@ -248,6 +253,8 @@ fun LibraryScreen(
                 localPlaylists = localPlaylists,
                 onLocalPlaylistClick = onLocalPlaylistClick,
                 onCreateLocalPlaylist = { showCreatePlaylist = true },
+                spotifyLocalPlaylists = spotifyLocalPlaylists,
+                spotifyImporting = spotifyImporting,
             )
         }
     }
@@ -620,6 +627,8 @@ private fun LibraryCollection(
     localPlaylists: List<LocalPlaylist> = emptyList(),
     onLocalPlaylistClick: (String) -> Unit = {},
     onCreateLocalPlaylist: () -> Unit = {},
+    spotifyLocalPlaylists: List<LocalPlaylist> = emptyList(),
+    spotifyImporting: Boolean = false,
 ) {
     val isLiked = destination == LibraryDestination.LIKED
     val isLocal = source == LibrarySource.FRIKIMUSIC
@@ -670,6 +679,29 @@ private fun LibraryCollection(
                 items(localPlaylists, key = { "local-playlist-${it.id}" }) { playlist ->
                     LocalPlaylistRow(playlist, onClick = { onLocalPlaylistClick(playlist.id) })
                 }
+            }
+        }
+        return
+    }
+    if (!isLiked && isSpotify && spotifyLocalPlaylists.isNotEmpty()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp + LocalBottomBarInset.current)
+        ) {
+            item {
+                Column {
+                    Text("Playlists · SPOTIFY", style = MaterialTheme.typography.titleMedium)
+                    if (spotifyImporting) {
+                        Text(
+                            "Sincronizando con Spotify…",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            items(spotifyLocalPlaylists, key = { "spotify-local-playlist-${it.id}" }) { playlist ->
+                LocalPlaylistRow(playlist, onClick = { onLocalPlaylistClick(playlist.id) })
             }
         }
         return

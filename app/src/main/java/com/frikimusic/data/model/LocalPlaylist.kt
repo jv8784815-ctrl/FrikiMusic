@@ -20,4 +20,7 @@ data class LocalPlaylist(
     val createdAt: Long = System.currentTimeMillis(),
      
     val isDevice: Boolean = false,
+    val spotifyId: String? = null,
+    val spotifyTotal: Int = 0,
+    val spotifyTrackIds: List<String>? = null,
 )

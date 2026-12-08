@@ -12,6 +12,7 @@ import javax.inject.Inject
 @HiltViewModel
 class PlayerAudioSettingsViewModel @Inject constructor(
     private val settings: PlayerAudioSettingsRepository,
+    private val queueManager: com.frikimusic.player.QueueManager,
 ) : ViewModel() {
 
     val crossfadeEnabled = settings.crossfadeEnabled
@@ -26,6 +27,7 @@ class PlayerAudioSettingsViewModel @Inject constructor(
     val skipSilenceEnabled = settings.skipSilenceEnabled
     val normalizeVolumeEnabled = settings.normalizeVolumeEnabled
     val autoDownloadOnLikeEnabled = settings.autoDownloadOnLikeEnabled
+    val skipPlayedInQueue = queueManager.skipPlayed
 
     fun setCrossfadeEnabled(value: Boolean) = settings.setCrossfadeEnabled(value)
     fun setCrossfadeSeconds(value: Int) = settings.setCrossfadeSeconds(value)
@@ -35,6 +37,7 @@ class PlayerAudioSettingsViewModel @Inject constructor(
     fun setSkipSilenceEnabled(value: Boolean) = settings.setSkipSilenceEnabled(value)
     fun setNormalizeVolumeEnabled(value: Boolean) = settings.setNormalizeVolumeEnabled(value)
     fun setAutoDownloadOnLikeEnabled(value: Boolean) = settings.setAutoDownloadOnLikeEnabled(value)
+    fun setSkipPlayedInQueue(value: Boolean) = queueManager.setSkipPlayed(value)
 
     companion object {
         val SECONDS_RANGE = PlayerAudioSettingsRepository.MIN_SECONDS..PlayerAudioSettingsRepository.MAX_SECONDS

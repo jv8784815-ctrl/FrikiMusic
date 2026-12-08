@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -54,21 +55,36 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 internal object SettingsDimensions {
-    val ScreenHorizontalPadding = 16.dp
-    val SegmentedGroupHorizontalPadding = 26.dp
-    val SegmentedItemGap = 2.dp
-    val SectionSpacing = 14.dp
-    val GroupCardCornerRadius = 24.dp
-    val BannerCornerRadius = 20.dp
+    val ScreenHorizontalPadding = 20.dp
+    val SegmentedGroupHorizontalPadding = 20.dp
+    val SegmentedItemGap = 0.dp
+    val SectionSpacing = 22.dp
+    val GroupCardCornerRadius = 14.dp
+    val BannerCornerRadius = 14.dp
 }
 
 internal object SettingsMotion {
-    const val PressScale = 0.97f
+    const val PressScale = 0.99f
+}
+
+@Composable
+internal fun settingsInk(): Color {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.background.luminance() < 0.5f
+    return if (dark) Color.White else scheme.onBackground
+}
+
+@Composable
+internal fun settingsBackdrop(): Color {
+    val scheme = MaterialTheme.colorScheme
+    return if (scheme.background.luminance() < 0.5f) Color.Black else scheme.background
 }
 
 @Composable
@@ -81,19 +97,33 @@ internal fun SettingsLargeTopBar(
     onBack: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    LargeFlexibleTopAppBar(
-        title = { Text(text = title, fontWeight = FontWeight.Bold) },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-            }
-        },
-        colors = TopAppBarDefaults.largeTopAppBarColors(
-            containerColor = Color.Transparent,
-            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
-        scrollBehavior = scrollBehavior,
-    )
+    val ink = settingsInk()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(settingsBackdrop())
+            .statusBarsPadding()
+            .padding(start = 8.dp, end = SettingsDimensions.ScreenHorizontalPadding, top = 6.dp, bottom = 14.dp),
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Volver",
+                tint = ink.copy(alpha = 0.94f),
+            )
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 32.sp,
+                lineHeight = 38.sp,
+                letterSpacing = (-0.03).em,
+            ),
+            color = ink.copy(alpha = 0.94f),
+            modifier = Modifier.padding(start = 12.dp, top = 4.dp),
+        )
+    }
 }
 
 @Composable
@@ -103,31 +133,28 @@ internal fun SettingsGroupCard(
     shape: Shape = RoundedCornerShape(SettingsDimensions.GroupCardCornerRadius),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
-        modifier = modifier,
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth(), content = content)
-    }
+    val ink = settingsInk()
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(ink.copy(alpha = 0.045f))
+            .border(BorderStroke(0.5.dp, ink.copy(alpha = 0.14f)), shape),
+        content = content,
+    )
 }
 
 @Composable
 internal fun SettingsRowIcon(icon: ImageVector, accentColor: Color, size: Dp = 40.dp) {
-    val shape = RoundedCornerShape(size / 3)
     Box(
-        modifier = Modifier
-            .size(size)
-            .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    listOf(accentColor.copy(alpha = 0.22f), accentColor.copy(alpha = 0.08f)),
-                ),
-            ),
+        modifier = Modifier.size(28.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(size * 0.55f))
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = settingsInk().copy(alpha = 0.78f),
+            modifier = Modifier.size(22.dp),
+        )
     }
 }
 
@@ -141,126 +168,65 @@ internal data class SettingsMenuItem(
     val onClick: () -> Unit,
 )
 
-private fun segmentedShape(index: Int, count: Int): Shape {
-    val large = 28.dp
-    val small = 6.dp
-    return when {
-        count <= 1 -> RoundedCornerShape(large)
-        index == 0 -> RoundedCornerShape(topStart = large, topEnd = large, bottomStart = small, bottomEnd = small)
-        index == count - 1 -> RoundedCornerShape(topStart = small, topEnd = small, bottomStart = large, bottomEnd = large)
-        else -> RoundedCornerShape(small)
-    }
-}
-
 @Composable
 internal fun SettingsMenuGroup(items: List<SettingsMenuItem>, modifier: Modifier = Modifier) {
-    Column(
+    SettingsGroupCard(
+        accentColor = MaterialTheme.colorScheme.primary,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = SettingsDimensions.SegmentedGroupHorizontalPadding),
-        verticalArrangement = Arrangement.spacedBy(SettingsDimensions.SegmentedItemGap),
     ) {
         items.forEachIndexed { index, item ->
-            SettingsMenuRow(item = item, index = index, count = items.size)
+            SettingsMenuRow(item = item, showDivider = index < items.lastIndex)
         }
     }
 }
 
 @Composable
 internal fun SettingsSectionHeader(title: String, modifier: Modifier = Modifier) {
-    Row(
+    Text(
+        text = title.uppercase(),
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontWeight = FontWeight.Medium,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            letterSpacing = 0.12.em,
+        ),
+        color = settingsInk().copy(alpha = 0.58f),
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = SettingsDimensions.SegmentedGroupHorizontalPadding + 4.dp, end = 24.dp, top = 6.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .width(4.dp)
-                .height(14.dp)
-                .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.primary),
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.4.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.width(12.dp))
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .height(1.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        )
-    }
+            .padding(
+                start = SettingsDimensions.SegmentedGroupHorizontalPadding,
+                end = SettingsDimensions.SegmentedGroupHorizontalPadding,
+                top = 6.dp,
+                bottom = 10.dp,
+            ),
+    )
 }
 
 @Composable
-private fun SettingsMenuRow(item: SettingsMenuItem, index: Int, count: Int) {
-    val shape = remember(index, count) { segmentedShape(index, count) }
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) SettingsMotion.PressScale else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessHigh),
-        label = "settingsMenuRowScale",
-    )
-    val iconBrush = remember(item.accent) {
-        Brush.linearGradient(listOf(item.accent, lerp(item.accent, Color.Black, 0.28f)))
-    }
-    val borderBrush = remember(item.accent) {
-        Brush.linearGradient(
-            listOf(item.accent.copy(alpha = 0.32f), item.accent.copy(alpha = 0.04f)),
-        )
-    }
-    val surface = MaterialTheme.colorScheme.surfaceContainerLow
-    val rowBrush = remember(item.accent, surface) {
-        Brush.horizontalGradient(
-            0f to lerp(surface, item.accent, 0.10f),
-            0.55f to surface,
-            1f to surface,
-        )
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(shape)
-            .background(rowBrush)
-            .border(BorderStroke(1.dp, borderBrush), shape)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = item.onClick),
-    ) {
+private fun SettingsMenuRow(item: SettingsMenuItem, showDivider: Boolean) {
+    val ink = settingsInk()
+    Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 84.dp)
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .clickable(onClick = item.onClick)
+                .padding(horizontal = 16.dp, vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(iconBrush),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(item.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
-            }
-            Spacer(Modifier.width(16.dp))
+            SettingsRowIcon(item.icon, item.accent)
+            Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        lineHeight = 19.sp,
+                        letterSpacing = (-0.01).em,
+                    ),
+                    color = ink.copy(alpha = 0.94f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -268,8 +234,8 @@ private fun SettingsMenuRow(item: SettingsMenuItem, index: Int, count: Int) {
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                        color = ink.copy(alpha = 0.58f),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -277,31 +243,35 @@ private fun SettingsMenuRow(item: SettingsMenuItem, index: Int, count: Int) {
             }
             item.badge?.let { badge ->
                 Spacer(Modifier.width(10.dp))
-                Surface(shape = RoundedCornerShape(50), color = item.accent.copy(alpha = 0.18f)) {
-                    Text(
-                        text = badge,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = item.accent,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.size(20.dp),
+                Text(
+                    text = badge,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp,
+                        letterSpacing = 0.12.em,
+                    ),
+                    color = ink.copy(alpha = 0.94f),
+                    modifier = Modifier
+                        .border(BorderStroke(0.5.dp, ink.copy(alpha = 0.4f)), CircleShape)
+                        .padding(horizontal = 9.dp, vertical = 3.dp),
                 )
             }
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = ink.copy(alpha = 0.42f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        if (showDivider) {
+            Box(
+                modifier = Modifier
+                    .padding(start = 58.dp)
+                    .fillMaxWidth()
+                    .height(0.5.dp)
+                    .background(ink.copy(alpha = 0.10f)),
+            )
         }
     }
 }
@@ -314,98 +284,54 @@ internal fun SettingsProfileHeader(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) SettingsMotion.PressScale else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessHigh),
-        label = "settingsProfileScale",
-    )
-    val container = MaterialTheme.colorScheme.primaryContainer
-    val onContainer = MaterialTheme.colorScheme.onPrimaryContainer
-    val secondContainer = MaterialTheme.colorScheme.tertiaryContainer
-    val shape = RoundedCornerShape(SettingsDimensions.BannerCornerRadius + 8.dp)
-
-    Box(
+    val ink = settingsInk()
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = SettingsDimensions.ScreenHorizontalPadding)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(container, lerp(container, secondContainer, 0.8f))))
-            .border(BorderStroke(1.dp, onContainer.copy(alpha = 0.12f)), shape)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+            .clip(RoundedCornerShape(SettingsDimensions.BannerCornerRadius))
+            .background(ink.copy(alpha = 0.07f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 0.dp)
-                .size(140.dp)
-                .graphicsLayer { translationX = 40f; translationY = -50f }
-                .clip(CircleShape)
-                .background(onContainer.copy(alpha = 0.07f)),
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .size(80.dp)
-                .graphicsLayer { translationX = -30f; translationY = 40f }
-                .clip(CircleShape)
-                .background(onContainer.copy(alpha = 0.05f)),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .size(48.dp)
+                .border(BorderStroke(0.5.dp, ink.copy(alpha = 0.3f)), CircleShape),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(60.dp)
-                    .clip(CircleShape)
-                    .background(onContainer.copy(alpha = 0.14f))
-                    .border(BorderStroke(2.dp, onContainer.copy(alpha = 0.25f)), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(icon, contentDescription = null, tint = onContainer, modifier = Modifier.size(30.dp))
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = onContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = onContainer.copy(alpha = 0.75f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(onContainer.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    tint = onContainer.copy(alpha = 0.8f),
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+            Icon(icon, contentDescription = null, tint = ink.copy(alpha = 0.9f), modifier = Modifier.size(26.dp))
         }
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 18.sp,
+                    lineHeight = 22.sp,
+                    letterSpacing = (-0.02).em,
+                ),
+                color = ink.copy(alpha = 0.94f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                color = ink.copy(alpha = 0.58f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = ink.copy(alpha = 0.5f),
+            modifier = Modifier.size(22.dp),
+        )
     }
 }

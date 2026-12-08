@@ -195,11 +195,17 @@ private fun PlayerScreenContent(
     val collapseState = remember { PlayerCollapseState() }
     var containerWidthPx by remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
-    val backdropAccent by rememberArtworkAccentColor(song.thumbnailUrl, MaterialTheme.colorScheme.primary)
+    val liveSong by viewModel.currentSong.collectAsStateWithLifecycle()
+    var caughtUp by remember(song.id) { mutableStateOf(false) }
+    LaunchedEffect(liveSong?.id, song.id) {
+        if (liveSong?.id == song.id) caughtUp = true
+    }
+    val artworkSong = if (caughtUp) (liveSong ?: song) else song
+    val backdropAccent by rememberArtworkAccentColor(artworkSong.thumbnailUrl, MaterialTheme.colorScheme.primary)
     val backdropColor = lerp(backdropAccent, Color(0xFF11131E), 0.6f)
-    val ghostModel = remember(song.thumbnailUrl) {
+    val ghostModel = remember(artworkSong.thumbnailUrl) {
         ImageRequest.Builder(context)
-            .data(song.thumbnailUrl.highQualityArtwork())
+            .data(artworkSong.thumbnailUrl.highQualityArtwork())
             .allowHardware(false)
             .build()
     }

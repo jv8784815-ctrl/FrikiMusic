@@ -134,6 +134,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.graphics.SolidColor
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.frikimusic.R
 import com.frikimusic.data.repository.AudioQuality
@@ -164,15 +166,7 @@ import com.frikimusic.ui.viewmodel.HomeViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-internal fun settingsBackgroundBrush(accentColor: Color): Brush {
-    val base = MaterialTheme.colorScheme.background
-    return Brush.verticalGradient(
-        0f to lerp(base, accentColor, 0.18f),
-        0.3f to lerp(base, accentColor, 0.06f),
-        0.62f to base,
-        1f to base,
-    )
-}
+internal fun settingsBackgroundBrush(accentColor: Color): Brush = SolidColor(settingsBackdrop())
 
 @OptIn(ExperimentalMaterial3Api::class)
 internal val settingsTopBarColors: androidx.compose.material3.TopAppBarColors
@@ -489,130 +483,79 @@ private fun AccountsSettingsScreen(
 }
 
 @Composable
-private fun DonationSupportCard() {
-    val context = LocalContext.current
-    val shape = RoundedCornerShape(24.dp)
-    val gradient = Brush.linearGradient(
-        colors = listOf(Color(0xFFFF6FA5), Color(0xFF9B5DE5), Color(0xFFFF9142))
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(gradient)
-            .clickable {
-                runCatching {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/josexo67"))
-                    )
-                }
-            }
-            .padding(16.dp),
-    ) {
+private fun SettingsLinkRow(
+    icon: androidx.compose.ui.graphics.painter.Painter,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    val ink = settingsInk()
+    SettingsGroupCard(accentColor = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 15.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.22f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Coffee,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+            Icon(icon, contentDescription = null, tint = ink.copy(alpha = 0.78f), modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "Apoya FrikiMusic",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleSmall,
+                    title,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 19.sp),
+                    color = ink.copy(alpha = 0.94f),
                 )
+                Spacer(Modifier.height(2.dp))
                 Text(
-                    "Invítame a un café en Ko-fi",
-                    color = Color.White.copy(alpha = 0.9f),
-                    style = MaterialTheme.typography.bodySmall,
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                    color = ink.copy(alpha = 0.58f),
                 )
             }
             Icon(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
-                tint = Color.White,
+                tint = ink.copy(alpha = 0.42f),
+                modifier = Modifier.size(20.dp),
             )
         }
     }
 }
 
 @Composable
+private fun DonationSupportCard() {
+    val context = LocalContext.current
+    SettingsLinkRow(
+        icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Filled.Coffee),
+        title = "Apoya FrikiMusic",
+        subtitle = "Invítame a un café en Ko-fi",
+        onClick = {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://ko-fi.com/josexo67")))
+            }
+        },
+    )
+}
+
+@Composable
 private fun WhatsAppChannelCard() {
     val context = LocalContext.current
-    val shape = RoundedCornerShape(24.dp)
-    val gradient = Brush.linearGradient(
-        colors = listOf(Color(0xFF25D366), Color(0xFF128C7E))
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(gradient)
-            .clickable {
-                runCatching {
-                    context.startActivity(
-                        Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("https://www.whatsapp.com/channel/0029VbDIBXhGufIxjlrUvI3s")
-                        )
+    SettingsLinkRow(
+        icon = painterResource(R.drawable.ic_whatsapp),
+        title = "Novedades de la app",
+        subtitle = "Únete al canal de WhatsApp de FrikiMusic",
+        onClick = {
+            runCatching {
+                context.startActivity(
+                    Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("https://www.whatsapp.com/channel/0029VbDIBXhGufIxjlrUvI3s")
                     )
-                }
-            }
-            .padding(16.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.22f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_whatsapp),
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp),
                 )
             }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "Novedades de la app",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(
-                    "Únete al canal de WhatsApp de FrikiMusic",
-                    color = Color.White.copy(alpha = 0.9f),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = Color.White,
-            )
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -767,59 +710,38 @@ private fun drawableIdFor(context: android.content.Context, name: String): Int =
 @Composable
 private fun AppVersionCard(accentColor: Color) {
     val context = LocalContext.current
+    val ink = settingsInk()
     val versionName = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
             .getOrNull()
             .orEmpty()
             .ifBlank { "3.1.4" }
     }
-    val badgeShape = RoundedCornerShape(18.dp)
-    SettingsGroupCard(
-        accentColor = accentColor,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp)
-    ) {
+    SettingsGroupCard(accentColor = accentColor, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(badgeShape)
-                    .background(accentColor.copy(alpha = 0.24f))
-                    .border(BorderStroke(0.8.dp, Color.White.copy(alpha = 0.30f)), badgeShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    "フ",
-                    color = accentColor,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            Spacer(Modifier.width(16.dp))
-            Column {
+            Text(
+                "フ",
+                color = ink.copy(alpha = 0.94f),
+                fontSize = 28.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.width(48.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     "FrikiMusic",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
+                    color = ink.copy(alpha = 0.94f),
                 )
-                Spacer(Modifier.height(6.dp))
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = accentColor.copy(alpha = 0.18f)
-                ) {
-                    Text(
-                        "v$versionName",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = accentColor,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                    )
-                }
+                Text(
+                    "Versión $versionName",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = ink.copy(alpha = 0.58f),
+                )
             }
         }
     }
@@ -908,43 +830,8 @@ private fun AccountRow(
 
 @Composable
 private fun CreatorCreditCard() {
-    val gold = Color(0xFFD4AF37)
-    val goldLight = Color(0xFFF6E4B3)
-    val goldDeep = Color(0xFF9C7A22)
-    val goldBorderBrush = Brush.linearGradient(
-        colors = listOf(
-            goldLight.copy(alpha = 0.9f),
-            gold.copy(alpha = 0.25f),
-            goldDeep.copy(alpha = 0.15f),
-            gold.copy(alpha = 0.55f),
-        )
-    )
-    val cardShape = RoundedCornerShape(24.dp)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .border(BorderStroke(1.4.dp, goldBorderBrush), cardShape)
-    ) {
-        LiquidGlassGlow(gold, modifier = Modifier.matchParentSize())
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.34f))
-        )
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            goldLight.copy(alpha = 0.16f),
-                            Color.White.copy(alpha = 0.02f),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
+    val ink = settingsInk()
+    SettingsGroupCard(accentColor = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -952,35 +839,32 @@ private fun CreatorCreditCard() {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "BY JOSEXO",
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 4.sp,
-                    brush = Brush.linearGradient(
-                        colors = listOf(goldLight, gold, goldDeep, gold, goldLight)
-                    )
-                ),
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
                 text = "CREADOR DE FRIKIMUSIC",
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = FontFamily.Serif,
-                    letterSpacing = 2.sp
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 11.sp,
+                    letterSpacing = 0.12.em,
                 ),
-                color = goldLight.copy(alpha = 0.85f),
+                color = ink.copy(alpha = 0.58f),
                 textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(18.dp))
-            val imageShape = RoundedCornerShape(16.dp)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Josexo",
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.03).em,
+                ),
+                color = ink.copy(alpha = 0.94f),
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(16.dp))
+            val imageShape = RoundedCornerShape(10.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.82f)
                     .clip(imageShape)
-                    .border(BorderStroke(1.dp, goldLight.copy(alpha = 0.45f)), imageShape)
-                    .background(Color.Black.copy(alpha = 0.18f))
+                    .border(BorderStroke(0.5.dp, ink.copy(alpha = 0.18f)), imageShape)
             ) {
                 Image(
                     painter = painterResource(R.drawable.img_josexo_2026),
@@ -1565,6 +1449,7 @@ private fun PlayerAudioSettingsScreen(
 ) {
     val crossfadeEnabled by viewModel.crossfadeEnabled.collectAsStateWithLifecycle()
     val crossfadeSeconds by viewModel.crossfadeSeconds.collectAsStateWithLifecycle()
+    val skipPlayedInQueue by viewModel.skipPlayedInQueue.collectAsStateWithLifecycle()
     val audioQuality by viewModel.audioQuality.collectAsStateWithLifecycle()
     val streamEngine by viewModel.streamEngine.collectAsStateWithLifecycle()
     val playerEngine by viewModel.playerEngine.collectAsStateWithLifecycle()
@@ -1666,6 +1551,21 @@ private fun PlayerAudioSettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
+            }
+
+            item { PreferenceHeader("COLA") }
+            item {
+                SettingsGroupCard(accentColor = accentColor, modifier = Modifier.fillMaxWidth()) {
+                    SwitchPreferenceRow(
+                        icon = Icons.Default.Info,
+                        title = "No repetir canciones ya sonadas",
+                        subtitle = "La cola salta las canciones que ya sonaron y no vuelve a empezar al terminar",
+                        checked = skipPlayedInQueue,
+                        accentColor = accentColor,
+                        showDivider = false,
+                        onCheckedChange = viewModel::setSkipPlayedInQueue
+                    )
+                }
             }
 
             item { PreferenceHeader("MEZCLA DE PISTAS") }
@@ -2500,11 +2400,15 @@ private fun formatBytes(bytes: Long): String {
 @Composable
 internal fun PreferenceHeader(title: String) {
     Text(
-        title,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, top = 22.dp, bottom = 8.dp)
+        title.uppercase(),
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontWeight = FontWeight.Medium,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            letterSpacing = 0.12.em,
+        ),
+        color = settingsInk().copy(alpha = 0.58f),
+        modifier = Modifier.padding(start = 20.dp, top = 26.dp, bottom = 10.dp)
     )
 }
 
@@ -2512,8 +2416,8 @@ internal fun PreferenceHeader(title: String) {
 internal fun GlassDivider() {
     HorizontalDivider(
         thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-        modifier = Modifier.padding(start = 70.dp, end = 16.dp)
+        color = settingsInk().copy(alpha = 0.10f),
+        modifier = Modifier.padding(start = 58.dp, end = 0.dp)
     )
 }
 
@@ -2526,6 +2430,7 @@ internal fun PreferenceRow(
     showDivider: Boolean = true,
     onClick: () -> Unit
 ) {
+    val ink = settingsInk()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -2536,17 +2441,25 @@ internal fun PreferenceRow(
         SettingsRowIcon(icon, accentColor)
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 19.sp),
+                color = ink.copy(alpha = 0.94f),
+            )
             if (subtitle.isNotBlank()) {
                 Spacer(Modifier.height(2.dp))
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                    color = ink.copy(alpha = 0.58f),
+                )
             }
         }
         Spacer(Modifier.width(8.dp))
         Icon(
             Icons.Default.ChevronRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+            tint = ink.copy(alpha = 0.42f),
             modifier = Modifier.size(20.dp)
         )
     }
@@ -2564,6 +2477,7 @@ internal fun SwitchPreferenceRow(
     showDivider: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val ink = settingsInk()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -2574,14 +2488,34 @@ internal fun SwitchPreferenceRow(
         SettingsRowIcon(icon, accentColor)
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 19.sp),
+                color = ink.copy(alpha = if (enabled) 0.94f else 0.4f),
+            )
             if (subtitle.isNotBlank()) {
                 Spacer(Modifier.height(2.dp))
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                    color = ink.copy(alpha = 0.58f),
+                )
             }
         }
         Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            enabled = enabled,
+            onCheckedChange = onCheckedChange,
+            colors = androidx.compose.material3.SwitchDefaults.colors(
+                checkedThumbColor = settingsBackdrop(),
+                checkedTrackColor = ink.copy(alpha = 0.92f),
+                checkedBorderColor = Color.Transparent,
+                uncheckedThumbColor = ink.copy(alpha = 0.6f),
+                uncheckedTrackColor = Color.Transparent,
+                uncheckedBorderColor = ink.copy(alpha = 0.3f),
+            ),
+        )
     }
     if (showDivider) GlassDivider()
 }

@@ -10,7 +10,15 @@ import com.frikimusic.spotify.models.SpotifyTrack
 import com.frikimusic.data.model.Song
 import com.frikimusic.spotify.models.SpotifyUser
 import com.frikimusic.spotify.models.SpotifyInternalToken
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -28,6 +36,7 @@ import javax.inject.Singleton
 class SpotifyRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val musicRepository: MusicRepository,
+    private val localPlaylists: LocalPlaylistRepository,
 ) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val _authenticated = MutableStateFlow(hasSession())
@@ -39,10 +48,119 @@ class SpotifyRepository @Inject constructor(
     private val _home = MutableStateFlow<SpotifyHomeFeed?>(null)
     val home: StateFlow<SpotifyHomeFeed?> = _home.asStateFlow()
 
+    private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val importMutex = Mutex()
+    private var autoSyncJob: Job? = null
+    private val _importing = MutableStateFlow(false)
+    val importing: StateFlow<Boolean> = _importing.asStateFlow()
+
     init {
         val token = prefs.getString(KEY_ACCESS, null)
         val expiry = prefs.getLong(KEY_EXPIRES, 0L)
         if (!token.isNullOrBlank() && expiry > System.currentTimeMillis() + 60_000) Spotify.accessToken = token
+        if (hasCookieSession()) startAutoSync()
+    }
+
+    fun startAutoSync() {
+        if (autoSyncJob?.isActive == true) return
+        autoSyncJob = syncScope.launch {
+            while (isActive) {
+                runCatching {
+                    if (_authenticated.value || restoreSession()) syncPlaylists()
+                }
+                delay(AUTO_SYNC_INTERVAL_MS)
+            }
+        }
+    }
+
+    fun stopAutoSync() {
+        autoSyncJob?.cancel()
+        autoSyncJob = null
+    }
+
+    fun syncNow() {
+        syncScope.launch { runCatching { syncPlaylists() } }
+    }
+
+    private suspend fun syncPlaylists() {
+        val loaded = loadMyPlaylists()
+        _playlists.value = loaded
+        importPlaylists(loaded)
+    }
+
+    private suspend fun loadMyPlaylists(): List<SpotifyPlaylist> {
+        val loaded = mutableListOf<SpotifyPlaylist>()
+        var offset = 0
+        while (true) {
+            val page = Spotify.myPlaylists(limit = 50, offset = offset).getOrThrow()
+            if (page.items.isEmpty()) break
+            loaded += page.items
+            offset += page.items.size
+            if (offset >= page.total || page.items.size < 50) break
+        }
+        return loaded.distinctBy { it.id }
+    }
+
+    private suspend fun importPlaylists(playlists: List<SpotifyPlaylist>) = importMutex.withLock {
+        val pending = playlists.filter { it.id.isNotBlank() && !localPlaylists.isSpotifyDismissed(it.id) }
+        pending.forEach { playlist ->
+            localPlaylists.upsertSpotifyPlaylist(playlist.id, playlist.name, playlist.images.firstOrNull()?.url)
+        }
+        _importing.value = true
+        try {
+            for (playlist in pending) {
+                if (localPlaylists.isSpotifyDismissed(playlist.id)) continue
+                runCatching { importPlaylist(playlist) }
+            }
+        } finally {
+            _importing.value = false
+        }
+    }
+
+    private suspend fun importPlaylist(playlist: SpotifyPlaylist) {
+        val total = playlist.tracks?.total ?: 0
+        val local = localPlaylists.findBySpotifyId(playlist.id)
+            ?: localPlaylists.upsertSpotifyPlaylist(playlist.id, playlist.name, playlist.images.firstOrNull()?.url)
+        if (total > 0 && local.spotifyTotal == total && local.spotifyTrackIds != null) return
+        val remote = allPlaylistTracks(playlist.id)
+        val known = (local.spotifyTrackIds ?: emptyList()).toHashSet()
+        val fresh = remote.filter { it.id.isNotBlank() && it.id !in known }.distinctBy { it.id }
+        for (chunk in fresh.chunked(10)) {
+            val resolved = resolveChunk(chunk)
+            if (resolved.isNotEmpty()) {
+                localPlaylists.appendSpotifySongs(
+                    id = local.id,
+                    songs = resolved.map { it.second },
+                    trackIds = resolved.map { it.first.id },
+                    total = null,
+                )
+            }
+        }
+        localPlaylists.appendSpotifySongs(local.id, emptyList(), emptyList(), total.takeIf { it > 0 } ?: remote.size)
+    }
+
+    private suspend fun resolveChunk(tracks: List<SpotifyTrack>): List<Pair<SpotifyTrack, Song>> = coroutineScope {
+        val gate = Semaphore(4)
+        tracks
+            .map { track -> async { gate.withPermit { runCatching { track.toSongOrResolve() }.getOrNull()?.let { track to it } } } }
+            .awaitAll()
+            .filterNotNull()
+    }
+
+    suspend fun allPlaylistTracks(playlistId: String): List<SpotifyTrack> = withContext(Dispatchers.IO) {
+        val all = mutableListOf<SpotifyTrack>()
+        var offset = 0
+        while (true) {
+            val page = Spotify.playlistTracks(playlistId, PLAYLIST_PAGE, offset).getOrThrow()
+            all += page.items.mapNotNull { it.track }
+            offset += page.items.size
+            val finished = page.items.isEmpty() ||
+                (page.total > 0 && offset >= page.total) ||
+                (page.total == 0 && page.items.size < PLAYLIST_PAGE)
+            if (finished) break
+            delay(PAGE_DELAY_MS)
+        }
+        all
     }
 
     suspend fun connectWithCookies(spDc: String, spKey: String = ""): Result<Unit> = withContext(Dispatchers.IO) {
@@ -56,6 +174,7 @@ class SpotifyRepository @Inject constructor(
                 .apply()
             Spotify.accessToken = null
             refreshAccessToken().getOrThrow()
+            startAutoSync()
             runCatching { syncUserContent() }
             Unit
         }
@@ -101,16 +220,9 @@ class SpotifyRepository @Inject constructor(
                 .putString(KEY_USER_NAME, user.displayName.orEmpty())
                 .putString(KEY_USER_AVATAR, user.images.firstOrNull()?.url.orEmpty())
                 .apply()
-            val loaded = mutableListOf<SpotifyPlaylist>()
-            var offset = 0
-            while (true) {
-                val page = Spotify.myPlaylists(limit = 50, offset = offset).getOrThrow()
-                if (page.items.isEmpty()) break
-                loaded += page.items
-                offset += page.items.size
-                if (offset >= page.total || page.items.size < 50) break
-            }
-            _playlists.value = loaded.map { it }
+            val loaded = loadMyPlaylists()
+            _playlists.value = loaded
+            syncScope.launch { runCatching { importPlaylists(loaded) } }
             // Las canciones que te gustan se publican por tandas para que la biblioteca
             // vaya llenándose en vez de quedarse en 0 hasta que termine todo.
             var likedFailure: Throwable? = null
@@ -173,6 +285,7 @@ class SpotifyRepository @Inject constructor(
     }
 
     fun logout() {
+        stopAutoSync()
         prefs.edit().clear().apply()
         Spotify.accessToken = null
         _authenticated.value = false
@@ -205,6 +318,9 @@ class SpotifyRepository @Inject constructor(
 
     private companion object {
         const val PREFS = "spotify_frikimusic_session"
+        const val AUTO_SYNC_INTERVAL_MS = 10 * 60 * 1000L
+        const val PLAYLIST_PAGE = 100
+        const val PAGE_DELAY_MS = 250L
         const val KEY_SP_DC = "sp_dc"
         const val KEY_SP_KEY = "sp_key"
         const val KEY_ACCESS = "access_token"

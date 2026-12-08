@@ -34,11 +34,6 @@ import com.frikimusic.R
 import com.frikimusic.data.audio.AudioQuality
 import com.frikimusic.data.audio.QualityTier
 
-/**
- * Insignia de calidad de audio: la cabecita del nivel (bronce, plata, oro o diamante) y, al lado,
- * una cápsula con el códec. En modo [compact] la cápsula solo muestra el códec (FLAC, OPUS…); en
- * el normal añade bits, frecuencia o tasa de bits.
- */
 val LocalQualityUpgrading = compositionLocalOf { false }
 
 @Composable
@@ -86,41 +81,14 @@ fun AudioQualityBadge(
         QualityUpgradingLabel(modifier, compact)
         return
     }
-    val (drawable, color) = when (quality.tier) {
-        QualityTier.BRONZE -> R.drawable.quality_bronze to Color(0xFFE59870)
-        QualityTier.SILVER -> R.drawable.quality_silver to Color(0xFFD3D8E2)
-        QualityTier.GOLD -> R.drawable.quality_gold to Color(0xFFF4C74F)
-        QualityTier.DIAMOND -> R.drawable.quality_diamond to Color(0xFF86D6FF)
-    }
-    Row(
+    Text(
+        text = if (compact) quality.codec else quality.detail,
+        color = Color.White.copy(alpha = 0.72f),
+        style = MaterialTheme.typography.labelSmall,
+        fontSize = if (compact) 11.sp else 12.sp,
+        fontWeight = FontWeight.Medium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
-    ) {
-        Image(
-            painter = painterResource(drawable),
-            contentDescription = "Calidad ${quality.tier.label}",
-            contentScale = ContentScale.Fit,
-            modifier = if (compact) Modifier.size(width = 30.dp, height = 20.dp) else Modifier.size(width = 45.dp, height = 30.dp),
-        )
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = Color(0xCC15151A),
-            border = BorderStroke(1.dp, color.copy(alpha = 0.75f)),
-        ) {
-            Text(
-                text = if (compact) quality.codec else quality.detail,
-                color = color,
-                style = MaterialTheme.typography.labelSmall,
-                fontSize = if (compact) 10.sp else 11.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(
-                    horizontal = if (compact) 7.dp else 10.dp,
-                    vertical = if (compact) 2.dp else 4.dp,
-                ),
-            )
-        }
-    }
+    )
 }

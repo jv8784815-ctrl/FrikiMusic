@@ -1,6 +1,16 @@
 package com.frikimusic.ui.screens
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.ExperimentalAnimationApi
+import com.frikimusic.ui.components.DotSwapArtwork
+import kotlin.math.abs
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -594,7 +604,7 @@ fun HomeScreen(
     }
 }
 
-private fun homeHeroHeight(screenWidthDp: Int): Dp = minOf((screenWidthDp * 1.08f).dp, 470.dp)
+private fun homeHeroHeight(screenWidthDp: Int): Dp = minOf((screenWidthDp * 1.32f).dp, 600.dp)
 
 private fun isContinueListening(title: String?): Boolean {
     val t = title.orEmpty().lowercase()
@@ -802,99 +812,116 @@ private fun HomeHero(
     onSongClick: (Song) -> Unit,
 ) {
     val t = LocalHomeTheme.current
-    val pagerState = rememberPagerState(pageCount = { songs.size })
-    LaunchedEffect(pagerState, songs.size) {
-        while (true) {
-            delay(6_000)
-            if (songs.size > 1 && !pagerState.isScrollInProgress) {
-                pagerState.animateScrollToPage((pagerState.currentPage + 1) % songs.size)
-            }
+    var index by remember { mutableIntStateOf(0) }
+    val count = songs.size
+    LaunchedEffect(count) {
+        if (index >= count) index = 0
+    }
+    LaunchedEffect(count, index) {
+        if (count > 1) {
+            delay(7_000)
+            index = (index + 1) % count
         }
     }
-    Box(modifier = Modifier.fillMaxWidth().height(heroHeight)) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-        ) { page ->
-            val song = songs[page]
-            val active = currentSong?.id == song.id
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable { onSongClick(song) },
-            ) {
-                AsyncImage(
-                    model = song.thumbnailUrl.artworkAtSize(1024),
-                    contentDescription = song.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().background(t.fill),
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to t.backdrop.copy(alpha = 0.30f),
-                                0.22f to Color.Transparent,
-                                0.50f to Color.Transparent,
-                                0.80f to t.backdrop.copy(alpha = 0.88f),
-                                1f to t.backdrop,
-                            ),
-                        ),
-                )
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(start = HomeInset, end = HomeInset, bottom = 44.dp),
-                ) {
-                    Text(
-                        text = label.uppercase(),
-                        style = t.label,
-                        color = t.ink.copy(alpha = 0.7f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = song.title,
-                        style = t.hero,
-                        color = t.ink,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = song.artist,
-                        style = t.cardTitle.copy(fontWeight = FontWeight.Normal, fontSize = 15.sp),
-                        color = t.soft,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(18.dp))
-                    Row(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(t.solid)
-                            .clickable { onSongClick(song) }
-                            .padding(start = 16.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (active && isPlaying) {
-                            PlayingEqualizer(color = t.inverse, modifier = Modifier.width(14.dp))
-                        } else {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = t.inverse, modifier = Modifier.size(20.dp))
+    val song = songs[index.coerceIn(0, count - 1)]
+    val active = currentSong?.id == song.id
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(heroHeight)
+            .pointerInput(count) {
+                var total = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { total = 0f },
+                    onDragEnd = {
+                        if (count > 1 && abs(total) > 80f) {
+                            index = if (total < 0f) (index + 1) % count else (index + count - 1) % count
                         }
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = if (active && isPlaying) "Reproduciendo" else "Reproducir",
-                            style = t.chip.copy(fontWeight = FontWeight.SemiBold),
-                            color = t.inverse,
-                        )
+                    },
+                    onDragCancel = { total = 0f },
+                    onHorizontalDrag = { _, delta -> total += delta },
+                )
+            }
+            .clickable { onSongClick(song) },
+    ) {
+        DotSwapArtwork(
+            url = song.thumbnailUrl,
+            contentDescription = song.title,
+            modifier = Modifier.fillMaxSize().background(t.fill),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to t.backdrop.copy(alpha = 0.30f),
+                        0.22f to Color.Transparent,
+                        0.50f to Color.Transparent,
+                        0.80f to t.backdrop.copy(alpha = 0.88f),
+                        1f to t.backdrop,
+                    ),
+                ),
+        )
+        AnimatedContent(
+            targetState = song,
+            transitionSpec = {
+                fadeIn(tween(550, delayMillis = 350)) togetherWith fadeOut(tween(300))
+            },
+            contentKey = { it.id },
+            modifier = Modifier.align(Alignment.BottomStart),
+            label = "heroText",
+        ) { shown ->
+            val shownActive = currentSong?.id == shown.id
+            Column(
+                modifier = Modifier.padding(start = HomeInset, end = HomeInset, bottom = 44.dp),
+            ) {
+                Text(
+                    text = label.uppercase(),
+                    style = t.label,
+                    color = t.ink.copy(alpha = 0.7f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = shown.title,
+                    style = t.hero,
+                    color = t.ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = shown.artist,
+                    style = t.cardTitle.copy(fontWeight = FontWeight.Normal, fontSize = 15.sp),
+                    color = t.soft,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(t.solid)
+                        .clickable { onSongClick(shown) }
+                        .padding(start = 16.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (shownActive && isPlaying) {
+                        PlayingEqualizer(color = t.inverse, modifier = Modifier.width(14.dp))
+                    } else {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = t.inverse, modifier = Modifier.size(20.dp))
                     }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (shownActive && isPlaying) "Reproduciendo" else "Reproducir",
+                        style = t.chip.copy(fontWeight = FontWeight.SemiBold),
+                        color = t.inverse,
+                    )
                 }
             }
         }
-        if (songs.size > 1) {
+        if (count > 1) {
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -902,8 +929,8 @@ private fun HomeHero(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                repeat(songs.size) { index ->
-                    val selected = index == pagerState.currentPage
+                repeat(count) { dot ->
+                    val selected = dot == index
                     val width by animateDpAsState(if (selected) 18.dp else 6.dp, tween(250), label = "heroBarWidth")
                     Box(
                         modifier = Modifier

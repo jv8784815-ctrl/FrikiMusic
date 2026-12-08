@@ -24,6 +24,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -381,8 +382,14 @@ class ArtistViewModel @Inject constructor(
         musicPlayer.togglePlayPause()
     }
 
+    private var expandJob: Job? = null
+
     fun playAll(shuffle: Boolean = false) {
-        val list = if (shuffle) _songs.value.shuffled() else _songs.value
+        if (shuffle) {
+            playShuffledWithSimilar()
+            return
+        }
+        val list = _songs.value
         val first = list.firstOrNull() ?: return
         queueManager.setQueue(list, 0)
         viewModelScope.launch {
@@ -395,6 +402,73 @@ class ArtistViewModel @Inject constructor(
                 throw cancellation
             } catch (e: Exception) {
                 Log.e(TAG, "Error en playAll", e)
+            }
+        }
+    }
+
+    private fun playShuffledWithSimilar() {
+        val artist = _artistName.value
+        val base = (_songs.value + _featuredSongs.value).distinctBy { it.id }.shuffled()
+        val first = base.firstOrNull() ?: return
+        expandJob?.cancel()
+        queueManager.setQueue(base, 0, radioSeedArtist = artist)
+        viewModelScope.launch {
+            try {
+                val streamUrl = repository.getAudioStreamUrlOrNotify(first)
+                if (streamUrl != null) {
+                    musicPlayer.playSong(first, streamUrl)
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (e: Exception) {
+                Log.e(TAG, "Error en playAll", e)
+            }
+        }
+        expandJob = viewModelScope.launch {
+            val seen = HashSet<String>().apply { base.forEach { add(it.id) } }
+            fun stillCurrent() = queueManager.radioSeedArtist.value == artist &&
+                queueManager.queue.value.any { it.id == first.id }
+            fun append(songs: List<Song>) {
+                if (!stillCurrent()) return
+                val fresh = songs.filter { seen.add(it.id) }.shuffled()
+                if (fresh.isNotEmpty()) queueManager.appendToQueue(fresh)
+            }
+            try {
+                coroutineScope {
+                    launch {
+                        val own = safely(emptyList<Song>()) { repository.getArtistSongs(artist) }
+                            .filter { it.artist.hasArtistCredit(artist) }
+                        append(own)
+                        val albums = _albums.value.ifEmpty { safely(emptyList<Album>()) { repository.searchArtistAlbums(artist) } }
+                            .filter { it.source == AlbumSource.YOUTUBE }
+                        albums.chunked(4).forEach { group ->
+                            val tracks = group.map { album ->
+                                async { safely(emptyList<Song>()) { repository.getAlbumSongs(album.id) } }
+                            }.awaitAll().flatten().filter { it.artist.hasArtistCredit(artist) }
+                            append(tracks)
+                        }
+                    }
+                    launch {
+                        append(safely(emptyList<Song>()) { repository.getSimilarArtistSongs(artist) })
+                    }
+                    if (spotifyRepository.authenticated.value) {
+                        launch {
+                            val recommended = safely(emptyList<Song>()) {
+                                val spotifyArtist = spotifyRepository.findArtist(artist).getOrNull()?.firstOrNull()
+                                spotifyArtist?.let {
+                                    spotifyRepository.mapTracks(
+                                        spotifyRepository.spotifyRecommendations(it.id).getOrNull()?.tracks.orEmpty()
+                                    )
+                                }.orEmpty()
+                            }
+                            append(recommended)
+                        }
+                    }
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (e: Exception) {
+                Log.e(TAG, "Error ampliando la cola de $artist", e)
             }
         }
     }
