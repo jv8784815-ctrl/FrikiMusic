@@ -25,6 +25,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -175,7 +179,11 @@ internal fun SurcoSubBar(
     }
 }
 
-/** Fila numerada con anillo e icono (índice de colecciones, selector de origen, cuentas). */
+/**
+ * Tarjeta numerada con icono (colecciones, selector de origen, cuentas).
+ * El fondo es el color actual (el de la carátula) un poco más oscuro, y lo de adentro
+ * (icono, números, textos) va en un tono más claro para que se lea como tarjeta.
+ */
 @Composable
 internal fun SurcoIndexRow(
     number: Int,
@@ -187,40 +195,43 @@ internal fun SurcoIndexRow(
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val ink = MaterialTheme.colorScheme.onBackground
-    Column(modifier = modifier.fillMaxWidth()) {
+    val shape = RoundedCornerShape(22.dp)
+    val cardColor = remember(accent) { lerp(accent, Color.Black, 0.42f) }
+    val chipColor = remember(accent) { lerp(accent, Color.White, 0.30f) }
+    val onCard = Color.White
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = SurcoEdge, vertical = 5.dp)
+            .shadow(elevation = 2.dp, shape = shape, clip = false)
+            .clip(shape)
+            .background(cardColor)
+            .border(1.dp, chipColor.copy(alpha = 0.22f), shape)
+            .clickable(onClick = onClick),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = SurcoEdge, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = surcoTwoDigits(number),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 1.sp,
-                color = ink.copy(alpha = 0.34f),
-                modifier = Modifier.width(30.dp),
-            )
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .border(1.dp, accent.copy(alpha = 0.55f), CircleShape),
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(chipColor.copy(alpha = 0.28f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                Icon(icon, contentDescription = null, tint = chipColor, modifier = Modifier.size(22.dp))
             }
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Light,
-                    letterSpacing = (-0.3).sp,
-                    color = ink,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.2).sp,
+                    color = onCard,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -228,7 +239,7 @@ internal fun SurcoIndexRow(
                 Text(
                     text = subtitle,
                     fontSize = 12.5.sp,
-                    color = ink.copy(alpha = 0.58f),
+                    color = onCard.copy(alpha = 0.72f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -240,17 +251,10 @@ internal fun SurcoIndexRow(
                 Icon(
                     Icons.Default.ChevronRight,
                     contentDescription = null,
-                    tint = ink.copy(alpha = 0.34f),
+                    tint = onCard.copy(alpha = 0.6f),
                     modifier = Modifier.size(22.dp),
                 )
             }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = SurcoEdge + 46.dp, end = SurcoEdge)
-                .height(1.dp)
-                .background(ink.copy(alpha = 0.07f)),
-        )
     }
 }

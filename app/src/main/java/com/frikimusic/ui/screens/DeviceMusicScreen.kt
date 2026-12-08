@@ -840,6 +840,9 @@ private fun DeviceTrackRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            track.quality?.let { quality ->
+                com.frikimusic.ui.components.AudioQualityBadge(quality, Modifier.padding(top = 3.dp), compact = true)
+            }
         }
         Spacer(Modifier.width(8.dp))
         Text(

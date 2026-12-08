@@ -161,6 +161,7 @@ class MainActivity : ComponentActivity() {
                 .start()
         }
         super.onCreate(savedInstanceState)
+        val freshLaunch = savedInstanceState == null
         // Enlace de playlist compartida que abrió la app (solo en un arranque nuevo, no al rotar).
         if (savedInstanceState == null) com.frikimusic.data.share.ShareLinkInbox.offer(intent)
         hideStatusBar()
@@ -220,14 +221,13 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     }
-                    // Animación de inicio (estrellas que forman el logo). Se decide una sola vez por proceso
-                    // y con el valor que tenía el ajuste al abrir la app, así que activarla en Apariencia
-                    // no la dispara encima de Ajustes ni se repite al rotar la pantalla.
+                    // Animación de inicio (estrellas que forman el logo). Sale en cada arranque de la pantalla
+                    // (savedInstanceState == null): al abrir la app tras cerrarla, aunque el proceso siga vivo
+                    // por la música. No sale al rotar ni al volver desde recientes con la app ya abierta.
+                    // Se decide con el ajuste que había al abrir, así que activarlo en Apariencia
+                    // no la dispara encima de Ajustes.
                     var showStartupIntro by remember {
-                        mutableStateOf(
-                            (!com.frikimusic.ui.components.StartupIntroGate.consumed && appearance.startupAnimationEnabled)
-                                .also { com.frikimusic.ui.components.StartupIntroGate.consumed = true }
-                        )
+                        mutableStateOf(freshLaunch && appearance.startupAnimationEnabled)
                     }
                     if (showStartupIntro) {
                         com.frikimusic.ui.components.StarLogoIntro(onFinished = { showStartupIntro = false })

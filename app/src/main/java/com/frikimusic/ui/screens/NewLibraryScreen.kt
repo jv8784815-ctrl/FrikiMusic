@@ -366,6 +366,6 @@ private fun SurcoActionLabel(text: String, accent: Color) {
         fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 1.8.sp,
-        color = accent,
+        color = androidx.compose.ui.graphics.lerp(accent, Color.White, 0.45f),
     )
 }

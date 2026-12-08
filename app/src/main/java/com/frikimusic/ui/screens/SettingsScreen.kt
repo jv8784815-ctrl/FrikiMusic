@@ -1085,8 +1085,16 @@ private fun AppearanceSettingsScreen(
                         title = "Estilo del mini reproductor",
                         subtitle = settings.miniPlayerStyle.label(),
                         accentColor = accentColor,
-                        showDivider = false,
                         onClick = { showMiniPlayerStylePicker = true }
+                    )
+                    SwitchPreferenceRow(
+                        icon = Icons.Default.Info,
+                        title = "Mostrar códec en el reproductor",
+                        subtitle = "Muestra el códec y la calidad con Teto, teñido con el color de la carátula",
+                        checked = settings.showCodecOnPlayer,
+                        accentColor = accentColor,
+                        showDivider = false,
+                        onCheckedChange = settings::updateShowCodecOnPlayer
                     )
                 }
             }

@@ -90,6 +90,7 @@ import coil3.compose.AsyncImage
 import com.frikimusic.R
 import com.frikimusic.data.model.Song
 import com.frikimusic.data.model.artworkAtSize
+import com.frikimusic.ui.components.AudioQualityBadge
 import com.frikimusic.ui.components.TestDisplay
 import com.frikimusic.ui.components.TestHairline
 import com.frikimusic.ui.components.TestKey
@@ -459,11 +460,29 @@ internal fun TestPlayerDesign(
                             color = ink.copy(alpha = 0.45f),
                         )
                     }
+                    val qualityBadge = audioQuality
                     if (com.frikimusic.ui.components.LocalCrossfadeActive.current) {
                         com.frikimusic.ui.components.MixingIndicator(
                             modifier = Modifier.align(Alignment.Center),
                             color = ink.copy(alpha = 0.8f),
                             fontSize = 11.sp,
+                        )
+                    } else if (appearance.showCodecOnPlayer && qualityBadge != null) {
+                        AudioQualityBadge(
+                            qualityBadge,
+                            Modifier.align(Alignment.Center),
+                            compact = true,
+                        )
+                    } else if (appearance.showCodecOnPlayer && !audioFormatInfo.isNullOrBlank()) {
+                        Text(
+                            text = audioFormatInfo.orEmpty().uppercase(),
+                            style = TestType.label,
+                            color = ink.copy(alpha = 0.5f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(horizontal = 56.dp),
                         )
                     }
                 }

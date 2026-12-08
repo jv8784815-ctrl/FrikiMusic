@@ -439,6 +439,7 @@ private fun PlayerScreenContent(
         label = "playerArtworkColor"
     )
     val accentContentColor = onAccentColor(animatedArtworkColor, 0.48f)
+    SideEffect { com.frikimusic.ui.components.QualityAccent.color = animatedArtworkColor }
     val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     var volume by remember { mutableFloatStateOf(0f) }
 
@@ -2266,6 +2267,16 @@ private fun PlayerBottomControls(
             )
         }
 
+        if (LocalAppearanceSettings.current.showCodecOnPlayer && audioQuality != null) {
+            com.frikimusic.ui.components.AudioQualityBadge(audioQuality, Modifier.padding(top = 6.dp))
+        } else if (LocalAppearanceSettings.current.showCodecOnPlayer && !audioFormatInfo.isNullOrBlank()) {
+            Text(
+                text = audioFormatInfo,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -2677,6 +2688,14 @@ private fun PlayerOptionsSheet(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (audioQuality != null) {
+                    Spacer(Modifier.height(6.dp))
+                    com.frikimusic.ui.components.AudioQualityBadge(
+                        quality = audioQuality,
+                        compact = true,
+                        modifier = Modifier.clickable(onClick = onTechInfo)
+                    )
+                }
             }
         }
         Spacer(Modifier.height(18.dp))
@@ -3059,6 +3078,20 @@ private fun AlternatePlayerDesign(
             )
         }
 
+        val qualityBadge = audioQuality
+        if (appearanceSettings.showCodecOnPlayer && qualityBadge != null) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+                com.frikimusic.ui.components.AudioQualityBadge(qualityBadge)
+            }
+        } else if (appearanceSettings.showCodecOnPlayer && !audioFormatInfo.isNullOrBlank()) {
+            Text(
+                text = audioFormatInfo.orEmpty(),
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.55f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 2.dp)
+            )
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
 

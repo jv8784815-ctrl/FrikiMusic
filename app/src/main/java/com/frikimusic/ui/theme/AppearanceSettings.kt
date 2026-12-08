@@ -192,6 +192,9 @@ class AppearanceSettings private constructor(context: Context) {
     )
         private set
 
+    var showCodecOnPlayer by mutableStateOf(preferences.getBoolean(KEY_SHOW_CODEC_ON_PLAYER, true))
+        private set
+
     var miniPlayerStyle by mutableStateOf(
         runCatching {
             MiniPlayerStyle.valueOf(preferences.getString(KEY_MINI_PLAYER_STYLE, MiniPlayerStyle.LIQUID_GLASS.name)!!)
@@ -354,6 +357,11 @@ class AppearanceSettings private constructor(context: Context) {
     }
 
 
+    fun updateShowCodecOnPlayer(value: Boolean) {
+        showCodecOnPlayer = value
+        preferences.edit().putBoolean(KEY_SHOW_CODEC_ON_PLAYER, value).apply()
+    }
+
     fun updateMiniPlayerStyle(value: MiniPlayerStyle) {
         miniPlayerStyle = value
         preferences.edit().putString(KEY_MINI_PLAYER_STYLE, value.name).apply()
@@ -407,6 +415,7 @@ class AppearanceSettings private constructor(context: Context) {
         private const val KEY_WIDGET_CORNER_RADIUS = "widget_corner_radius"
         private const val KEY_WIDGET_PROGRESS_BAR = "widget_progress_bar"
         private const val KEY_WIDGET_CONTENT_MODE = "widget_content_mode"
+        private const val KEY_SHOW_CODEC_ON_PLAYER = "show_codec_on_player"
         private const val KEY_MINI_PLAYER_STYLE = "mini_player_style"
         private const val KEY_GESTURE_SWIPE_DOWN_CLOSE = "gesture_swipe_down_close"
         private const val KEY_GESTURE_SWIPE_UP_LYRICS = "gesture_swipe_up_lyrics"
