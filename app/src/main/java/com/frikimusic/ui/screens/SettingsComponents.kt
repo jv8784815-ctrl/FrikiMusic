@@ -89,7 +89,7 @@ internal fun settingsBackdrop(): Color {
 
 @Composable
 internal fun settingsScrollBehavior(): TopAppBarScrollBehavior =
-    TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    TopAppBarDefaults.pinnedScrollBehavior()
 
 @Composable
 internal fun SettingsLargeTopBar(
