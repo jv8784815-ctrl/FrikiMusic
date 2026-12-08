@@ -1,0 +1,57 @@
+workflows:
+
+  # 1) Compilación rápida: genera un APK para instalar en el móvil (sin el motor Rust).
+  android-debug:
+    name: FrikiMusic APK (rápido)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      java: 17
+    scripts:
+      - name: Dar permiso a gradlew
+        script: chmod +x ./gradlew
+      - name: Compilar APK
+        script: ./gradlew assembleDebug -PFRIKI_SKIP_RUST=true --no-daemon
+    artifacts:
+      - app/build/outputs/apk/debug/*.apk
+    publishing:
+      email:
+        recipients:
+          - jv8784815@gmail.com
+        notify:
+          success: true
+          failure: true
+
+  # 2) Compilación con el motor "Alta calidad" (Rust). Tarda más: instala Rust y cargo-ndk.
+  android-debug-rust:
+    name: FrikiMusic APK (con motor Rust)
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      java: 17
+    scripts:
+      - name: Dar permiso a gradlew
+        script: chmod +x ./gradlew
+      - name: Instalar NDK
+        script: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> $CM_ENV
+      - name: Instalar Rust y cargo-ndk
+        script: |
+          curl https://sh.rustup.rs -sSf | sh -s -- -y
+          source "$HOME/.cargo/env"
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          cargo install cargo-ndk
+          echo "PATH=$HOME/.cargo/bin:$PATH" >> $CM_ENV
+      - name: Compilar APK con motor Rust
+        script: ./gradlew assembleDebug -PFRIKI_RUST_REQUIRED=true --no-daemon
+    artifacts:
+      - app/build/outputs/apk/debug/*.apk
+    publishing:
+      email:
+        recipients:
+          - jv8784815@gmail.com
+        notify:
+          success: true
+          failure: true
