@@ -693,7 +693,33 @@ class FrikiMusicAddonRepository @Inject constructor(
     }
 
     private fun persist() {
-        preferences.edit().putString(PREF_ADDONS, gson.toJson(_addons.value)).apply()
+        // Claves escritas a mano: con gson.toJson(data class) el APK release (R8) guarda los campos con
+        // nombres ofuscados y al reabrir la app parseStoredAddon no los reconoce y el addon "desaparece".
+        val array = JsonArray()
+        _addons.value.forEach { addon ->
+            val item = JsonObject()
+            item.addProperty("id", addon.id)
+            item.addProperty("name", addon.name)
+            item.addProperty("version", addon.version)
+            item.addProperty("baseUrl", addon.baseUrl)
+            item.addProperty("enabled", addon.enabled)
+            item.addProperty("allowDownloads", addon.allowDownloads)
+            val options = JsonArray()
+            addon.qualityOptions.forEach { option ->
+                val o = JsonObject()
+                o.addProperty("label", option.label)
+                o.addProperty("value", option.value)
+                options.add(o)
+            }
+            item.add("qualityOptions", options)
+            addon.selectedQuality?.let { item.addProperty("selectedQuality", it) }
+            val defaults = JsonObject()
+            addon.settingDefaults.forEach { (key, value) -> defaults.addProperty(key, value) }
+            item.add("settingDefaults", defaults)
+            array.add(item)
+        }
+        // commit() y no apply(): si el sistema mata el proceso justo después de agregar, no se pierde.
+        preferences.edit().putString(PREF_ADDONS, array.toString()).commit()
     }
 
     private fun loadAddons(): List<FrikiMusicAddon> = runCatching {

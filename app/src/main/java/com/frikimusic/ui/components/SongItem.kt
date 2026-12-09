@@ -148,6 +148,10 @@ fun SongItem(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (song.isExplicit) {
+                        ExplicitBadge()
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
                     Text(
                         text = song.artist.ifBlank { "Artista desconocido" },
                         style = MaterialTheme.typography.bodyMedium,

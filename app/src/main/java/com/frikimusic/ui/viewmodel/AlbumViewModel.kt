@@ -60,6 +60,11 @@ class AlbumViewModel @Inject constructor(
                     spotifyRepository.mapTracks(spotifyRepository.spotifyAlbum(album.id).getOrNull()?.tracks?.items.orEmpty())
                 } else {
                     musicRepository.getAlbumSongs(album.id)
+                        .ifEmpty {
+                            // A veces la primera petición llega vacía (red o visitorData); se reintenta una vez.
+                            kotlinx.coroutines.delay(900)
+                            musicRepository.getAlbumSongs(album.id)
+                        }
                 }
                 val normalizedSongs = loadedSongs.map { song ->
                     song.copy(

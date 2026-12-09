@@ -150,20 +150,14 @@ fun AudioQualityBadge(
         QualityUpgradingLabel(modifier, compact)
         return
     }
-    Row(
+    Text(
+        text = if (compact) quality.compactDetail else quality.detail,
+        color = Color.White.copy(alpha = 0.72f),
+        style = MaterialTheme.typography.labelSmall,
+        fontSize = if (compact) 11.sp else 12.sp,
+        fontWeight = FontWeight.Medium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        QualityTeto(tier = quality.tier, height = if (compact) 20.dp else 26.dp)
-        Text(
-            text = if (compact) quality.compactDetail else quality.detail,
-            color = Color.White.copy(alpha = 0.72f),
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = if (compact) 11.sp else 12.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    )
 }

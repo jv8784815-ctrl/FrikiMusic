@@ -166,10 +166,11 @@ private fun rememberHomeTheme(): HomeTheme {
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val dark = scheme.background.luminance() < 0.5f
-    return remember(scheme.background, scheme.onBackground, type) {
+    val pageBackdrop = com.frikimusic.ui.theme.artworkAwareBackdrop()
+    return remember(scheme.background, scheme.onBackground, type, pageBackdrop) {
         val base = if (dark) Color.White else scheme.onBackground
         HomeTheme(
-            backdrop = if (dark) Color.Black else scheme.background,
+            backdrop = pageBackdrop,
             ink = base.copy(alpha = 0.94f),
             soft = base.copy(alpha = 0.58f),
             faint = base.copy(alpha = 0.42f),

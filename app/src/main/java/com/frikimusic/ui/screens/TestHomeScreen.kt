@@ -235,7 +235,7 @@ fun TestHomeScreen(
         emptyList()
     }
 
-    val pageBackdrop = MaterialTheme.colorScheme.background.let { if (it.luminance() < 0.5f) Color.Black else it }
+    val pageBackdrop = com.frikimusic.ui.theme.artworkAwareBackdrop()
 
     Box(modifier = modifier.fillMaxSize().background(pageBackdrop)) {
         PullToRefreshBox(

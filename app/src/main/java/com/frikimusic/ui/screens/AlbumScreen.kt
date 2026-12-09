@@ -360,7 +360,15 @@ private fun AlbumSongRow(
                 color = if (isActive) accent else MaterialTheme.colorScheme.onSurface,
             )
         },
-        supportingContent = { Text("${song.artist} · ${song.durationSeconds / 60}:${(song.durationSeconds % 60).toString().padStart(2, '0')}") },
+        supportingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (song.isExplicit) {
+                    com.frikimusic.ui.components.ExplicitBadge()
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
+                Text("${song.artist} · ${song.durationSeconds / 60}:${(song.durationSeconds % 60).toString().padStart(2, '0')}")
+            }
+        },
         leadingContent = {
             Box(modifier = Modifier.width(24.dp), contentAlignment = Alignment.Center) {
                 if (isActive && isPlaying) {

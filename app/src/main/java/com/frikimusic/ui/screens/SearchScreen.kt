@@ -84,22 +84,30 @@ fun SearchScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp)
         ) {
             Text(
                 text = "Buscar",
-                style = MaterialTheme.typography.headlineLarge,
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(bottom = 16.dp)
             )
 
-            OutlinedTextField(
+            TextField(
                 value = query,
                 onValueChange = viewModel::onSearchQueryChange,
-                placeholder = { Text("Canciones, artistas, álbumes...") },
+                placeholder = {
+                    Text(
+                        "Canciones, artistas, álbumes…",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    )
+                },
                 leadingIcon = {
-                    IconButton(onClick = viewModel::performSearch) {
-                        Icon(Icons.Default.Search, contentDescription = "Buscar")
-                    }
+                    Icon(
+                        Icons.Default.Search,
+                        contentDescription = "Buscar",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
@@ -109,11 +117,17 @@ fun SearchScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { viewModel.performSearch() }),
+                shape = RoundedCornerShape(28.dp),
                 modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    errorIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
                 )
             )
 
@@ -155,15 +169,8 @@ fun SearchScreen(
                     if (isSearching) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
-                    Text(
-                        text = "$totalResults resultados",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-
                     LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                         contentPadding = PaddingValues(bottom = LocalBottomBarInset.current),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -229,6 +236,7 @@ fun SearchScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SearchTabRow(
     selectedTab: SearchTab,
@@ -239,21 +247,21 @@ private fun SearchTabRow(
 ) {
     val tabs = listOf(
         SearchTab.ALL to "Todo",
-        SearchTab.SONGS to "Canciones ($songCount)",
-        SearchTab.ARTISTS to "Artistas ($artistCount)",
-        SearchTab.ALBUMS to "Álbumes ($albumCount)",
+        SearchTab.SONGS to "Canciones · $songCount",
+        SearchTab.ARTISTS to "Artistas · $artistCount",
+        SearchTab.ALBUMS to "Álbumes · $albumCount",
     )
-    ScrollableTabRow(
-        selectedTabIndex = tabs.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0),
-        edgePadding = 0.dp,
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
-        divider = {},
+    androidx.compose.foundation.lazy.LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 0.dp),
     ) {
-        tabs.forEach { (tab, label) ->
-            Tab(
+        items(tabs.size) { index ->
+            val (tab, label) = tabs[index]
+            FilterChip(
                 selected = selectedTab == tab,
                 onClick = { onTabSelected(tab) },
-                text = { Text(label, style = MaterialTheme.typography.labelLarge) },
+                label = { Text(label, style = MaterialTheme.typography.labelLarge) },
+                shape = RoundedCornerShape(50),
             )
         }
     }
@@ -263,9 +271,9 @@ private fun SearchTabRow(
 private fun SearchSectionHeader(title: String) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
+        modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
     )
 }
 
@@ -274,9 +282,9 @@ private fun ArtistResultRow(artist: RelatedArtist, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (artist.thumbnailUrl.isNotBlank()) {
@@ -285,14 +293,14 @@ private fun ArtistResultRow(artist: RelatedArtist, onClick: () -> Unit) {
                 contentDescription = artist.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(60.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
         } else {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(60.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
@@ -304,7 +312,7 @@ private fun ArtistResultRow(artist: RelatedArtist, onClick: () -> Unit) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = artist.name,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -323,12 +331,12 @@ private fun AlbumResultRow(album: Album, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp))) {
+        Box(modifier = Modifier.size(60.dp).clip(RoundedCornerShape(12.dp))) {
             if (album.thumbnailUrl.isNotBlank()) {
                 AsyncImage(
                     model = album.thumbnailUrl.artworkAtSize(192),
@@ -345,11 +353,11 @@ private fun AlbumResultRow(album: Album, onClick: () -> Unit) {
                 }
             }
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = album.title,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -362,11 +370,19 @@ private fun AlbumResultRow(album: Album, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Icon(
-            imageVector = Icons.Default.PlayArrow,
-            contentDescription = "Reproducir álbum",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Default.PlayArrow,
+                contentDescription = "Reproducir álbum",
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
     }
 }
 

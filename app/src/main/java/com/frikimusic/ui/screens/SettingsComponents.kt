@@ -82,10 +82,7 @@ internal fun settingsInk(): Color {
 }
 
 @Composable
-internal fun settingsBackdrop(): Color {
-    val scheme = MaterialTheme.colorScheme
-    return if (scheme.background.luminance() < 0.5f) Color.Black else scheme.background
-}
+internal fun settingsBackdrop(): Color = com.frikimusic.ui.theme.artworkAwareBackdrop()
 
 @Composable
 internal fun settingsScrollBehavior(): TopAppBarScrollBehavior =

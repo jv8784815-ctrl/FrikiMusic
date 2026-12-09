@@ -697,6 +697,10 @@ class InnerTubeService @Inject constructor(
         CompactCountRegex.find(raw)?.value?.trim()?.takeIf(String::isNotBlank)
 
     suspend fun getAlbumSongs(albumId: String): List<Song> = withContext(Dispatchers.IO) {
+        getAlbumSongsDirect(albumId).ifEmpty { getAlbumSongsViaEngine(albumId) }
+    }
+
+    private suspend fun getAlbumSongsDirect(albumId: String): List<Song> = withContext(Dispatchers.IO) {
         try {
             ensureVisitorData()
             api.browse(
@@ -874,7 +878,39 @@ class InnerTubeService @Inject constructor(
             thumbnailUrl = extractThumbnail(renderer),
             videoId = videoId,
             album = extractAlbum(renderer),
+            isExplicit = renderer.hasExplicitBadge(),
         )
+    }
+
+    /** YouTube Music marca el contenido explícito con un badge MUSIC_EXPLICIT_BADGE. */
+    private fun JsonObject.hasExplicitBadge(): Boolean =
+        getAsJsonArray("badges")?.toString()?.contains("MUSIC_EXPLICIT_BADGE") == true
+
+    private fun com.frikimusic.ytengine.innertube.models.SongItem.toAppSong(): Song = Song(
+        id = id,
+        title = title,
+        artist = artists.joinToString(", ") { it.name }.ifBlank { "Artista desconocido" },
+        durationSeconds = duration ?: 0,
+        thumbnailUrl = thumbnail,
+        videoId = id,
+        album = album?.name,
+        albumId = album?.id,
+        isExplicit = explicit,
+    )
+
+    /** Plan B cuando el parser propio no encuentra canciones: el motor de ytengine lee más variantes de página. */
+    private suspend fun getAlbumSongsViaEngine(albumId: String): List<Song> = try {
+        val items = if (albumId.startsWith("MPRE")) {
+            com.frikimusic.ytengine.innertube.YouTube.album(albumId).getOrNull()?.songs
+        } else {
+            com.frikimusic.ytengine.innertube.YouTube.playlist(albumId.removePrefix("VL")).getOrNull()?.songs
+        }.orEmpty()
+        items.map { it.toAppSong() }.distinctBy { it.id }
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (error: Exception) {
+        Log.w(TAG, "Plan B del álbum $albumId falló", error)
+        emptyList()
     }
 
     private fun parseAlbum(renderer: JsonObject): Album? {

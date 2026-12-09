@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.ColorUtils
 import androidx.palette.graphics.Palette
@@ -22,6 +23,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 val DeepBackdropFallback = Color(0xFF16151B)
+
+/** true cuando MainScreen está teñiendo los fondos oscuros con el color de la carátula. */
+val LocalArtworkTintActive = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
+ * Fondo de las pantallas "editoriales" (Home, Ajustes): negro puro en oscuro, salvo que el tinte
+ * de la carátula esté activo; entonces es el fondo teñido del tema.
+ */
+@Composable
+fun artworkAwareBackdrop(): Color {
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val dark = scheme.background.luminance() < 0.5f
+    return if (dark && !LocalArtworkTintActive.current) Color.Black else scheme.background
+}
 
 fun extractRichTint(bitmap: Bitmap, fallback: Color): Color {
     val palette = Palette.from(bitmap).maximumColorCount(16).generate()
