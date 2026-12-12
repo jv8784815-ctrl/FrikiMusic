@@ -170,11 +170,7 @@ private fun rememberHomeTheme(): HomeTheme {
     return remember(scheme.background, scheme.onBackground, type, pageBackdrop) {
         val base = if (dark) Color.White else scheme.onBackground
         HomeTheme(
-<<<<<<< HEAD
             backdrop = pageBackdrop,
-=======
-            backdrop = scheme.background,
->>>>>>> 166ffdc (.)
             ink = base.copy(alpha = 0.94f),
             soft = base.copy(alpha = 0.58f),
             faint = base.copy(alpha = 0.42f),

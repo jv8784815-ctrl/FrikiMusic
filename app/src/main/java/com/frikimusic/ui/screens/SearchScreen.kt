@@ -91,56 +91,6 @@ fun SearchScreen(
 
     val t = rememberEditorialStyle()
     Box(modifier = modifier.fillMaxSize()) {
-<<<<<<< HEAD
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(start = 20.dp, end = 20.dp, top = 12.dp)
-        ) {
-            Text(
-                text = "Buscar",
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 16.dp)
-            )
-
-            TextField(
-                value = query,
-                onValueChange = viewModel::onSearchQueryChange,
-                placeholder = {
-                    Text(
-                        "Canciones, artistas, álbumes…",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.Search,
-                        contentDescription = "Buscar",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.onSearchQueryChange("") }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Limpiar")
-                        }
-                    }
-                },
-                singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { viewModel.performSearch() }),
-                shape = RoundedCornerShape(28.dp),
-                modifier = Modifier.fillMaxWidth(),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                    disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                    errorIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                )
-=======
         Column(modifier = Modifier.fillMaxSize()) {
             EditorialHeader(label = "Explora", title = "Buscar")
             Spacer(modifier = Modifier.height(14.dp))
@@ -151,7 +101,6 @@ fun SearchScreen(
                 placeholder = "Canciones, artistas, álbumes...",
                 onSearch = viewModel::performSearch,
                 modifier = Modifier.padding(horizontal = EditorialInset),
->>>>>>> 166ffdc (.)
             )
 
             if (hasSearched && (isSearching || totalResults > 0)) {
@@ -194,11 +143,6 @@ fun SearchScreen(
                             trackColor = t.line,
                         )
                     }
-<<<<<<< HEAD
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        contentPadding = PaddingValues(bottom = LocalBottomBarInset.current),
-=======
                     Text(
                         text = "$totalResults RESULTADOS",
                         style = t.label,
@@ -209,7 +153,6 @@ fun SearchScreen(
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = LocalBottomBarInset.current),
->>>>>>> 166ffdc (.)
                         modifier = Modifier.weight(1f)
                     ) {
                         val showArtists = selectedTab == SearchTab.ALL || selectedTab == SearchTab.ARTISTS
@@ -274,9 +217,6 @@ fun SearchScreen(
     }
 }
 
-<<<<<<< HEAD
-@OptIn(ExperimentalMaterial3Api::class)
-=======
 private val SearchGenres = listOf(
     "Pop", "Rock", "Hip hop", "Reggaetón", "Electrónica", "Latina",
     "Indie", "Jazz", "Clásica", "R&B", "Salsa", "Baladas",
@@ -315,7 +255,6 @@ private fun SearchIdleState(
     }
 }
 
->>>>>>> 166ffdc (.)
 @Composable
 private fun SearchTabRow(
     selectedTab: SearchTab,
@@ -330,20 +269,6 @@ private fun SearchTabRow(
         SearchTab.ARTISTS to "Artistas · $artistCount",
         SearchTab.ALBUMS to "Álbumes · $albumCount",
     )
-<<<<<<< HEAD
-    androidx.compose.foundation.lazy.LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 0.dp),
-    ) {
-        items(tabs.size) { index ->
-            val (tab, label) = tabs[index]
-            FilterChip(
-                selected = selectedTab == tab,
-                onClick = { onTabSelected(tab) },
-                label = { Text(label, style = MaterialTheme.typography.labelLarge) },
-                shape = RoundedCornerShape(50),
-            )
-=======
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -354,7 +279,6 @@ private fun SearchTabRow(
     ) {
         tabs.forEach { (tab, label) ->
             EditorialChip(text = label, selected = selectedTab == tab, onClick = { onTabSelected(tab) })
->>>>>>> 166ffdc (.)
         }
     }
 }
@@ -364,15 +288,9 @@ private fun SearchSectionHeader(title: String) {
     val t = rememberEditorialStyle()
     Text(
         text = title,
-<<<<<<< HEAD
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
-=======
         style = t.title,
         color = t.ink,
         modifier = Modifier.padding(start = 8.dp, top = 18.dp, bottom = 6.dp),
->>>>>>> 166ffdc (.)
     )
 }
 

@@ -147,7 +147,6 @@ fun LibraryScreen(
                         onSettings = if (destination == LibraryDestination.DEVICE) ({ showDeviceSettings = true }) else null,
                     )
                 }
-<<<<<<< HEAD
             } else if (isSurco) {
                 if (destination != null) {
                     SurcoSubBar(
@@ -164,20 +163,6 @@ fun LibraryScreen(
                         onSettings = if (destination == LibraryDestination.DEVICE) ({ showDeviceSettings = true }) else null,
                     )
                 }
-            } else if (destination == null) LargeTopAppBar(title = { Text("Tu biblioteca") }, colors = libraryLargeTopBarColors)
-            else TopAppBar(
-                title = { Text(when (destination) { LibraryDestination.LIKED -> "Me gusta"; LibraryDestination.PLAYLISTS -> "Playlists"; LibraryDestination.OFFLINE -> "Offline"; LibraryDestination.CACHE -> "Caché"; LibraryDestination.DEVICE -> "En tu dispositivo"; null -> "Tu biblioteca" }) },
-                navigationIcon = {
-                    IconButton(onClick = {
-
-                        if (source != null) source = null else destination = null
-                    }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") }
-                },
-                actions = {
-                    if (destination == LibraryDestination.DEVICE) {
-                        IconButton(onClick = { showDeviceSettings = true }) {
-                            Icon(Icons.Filled.Settings, contentDescription = "Ajustes de audios locales")
-=======
             } else if (destination != null) {
                 EditorialTopBar(
                     title = when (destination) {
@@ -194,7 +179,6 @@ fun LibraryScreen(
                             IconButton(onClick = { showDeviceSettings = true }) {
                                 Icon(Icons.Filled.Settings, contentDescription = "Ajustes de audios locales")
                             }
->>>>>>> 166ffdc (.)
                         }
                     },
                 )

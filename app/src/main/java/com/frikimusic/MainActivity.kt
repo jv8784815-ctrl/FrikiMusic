@@ -267,15 +267,11 @@ fun MainScreen() {
         typography = MaterialTheme.typography,
         shapes = MaterialTheme.shapes,
     ) {
-<<<<<<< HEAD
         androidx.compose.runtime.CompositionLocalProvider(
             com.frikimusic.ui.theme.LocalArtworkTintActive provides tintActive,
         ) {
             MainScreenContent()
         }
-=======
-        MainScreenContent()
->>>>>>> 166ffdc (.)
     }
 }
 
