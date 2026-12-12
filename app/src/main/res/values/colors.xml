@@ -23,14 +23,24 @@
     <color name="app_icon_marin_bg">#FFEDCBCC</color>
     <color name="app_icon_ink_bg">#FF1A1A1A</color>
     <color name="app_icon_neuvillette_bg">#FF1B4E6B</color>
-    <color name="app_icon_pochacco_bg">#FFF5EFE0</color>
+    <color name="app_icon_pochacco_bg">#FFE0EEFB</color>
     <color name="app_icon_puppet_bg">#FF1C1224</color>
     <color name="app_icon_david_bg">#FFF2C230</color>
     <color name="app_icon_stocking_bg">#FF1A2340</color>
-    <color name="app_icon_gabriel_bg">#FFEDE3C8</color>
+    <color name="app_icon_gabriel_bg">#FF684074</color>
     <color name="app_icon_kira_bg">#FFB98CC7</color>
     <color name="app_icon_bailongtezcat_bg">#FFB4472A</color>
 
      
     <color name="splash_background">#FFFBFE</color>
+    <color name="app_icon_monika_bg">#FF190C0D</color>
+    <color name="app_icon_hu_tao_bg">#FF915958</color>
+    <color name="app_icon_alastor_bg">#FF521012</color>
+    <color name="app_icon_tartaglia_bg">#FF4F7097</color>
+    <color name="app_icon_dogma_bg">#FF454857</color>
+    <color name="app_icon_the_knight_bg">#FF5B4B40</color>
+    <color name="app_icon_undertale_bg">#FF79742C</color>
+    <color name="app_icon_stocking_anarchy_bg">#FF380D27</color>
+    <color name="app_icon_fnaf_bg">#FF0C0405</color>
+    <color name="app_icon_bendy_bg">#FF784609</color>
 </resources>

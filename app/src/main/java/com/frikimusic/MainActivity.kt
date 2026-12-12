@@ -739,6 +739,8 @@ private fun MainScreenContent() {
             .then(if (isMainRoute) Modifier else Modifier.navigationBarsPadding())
             .padding(bottom = if (isMainRoute) mainBottomInset + 8.dp else 8.dp)
     )
+    // Ambientación navideña de toda la app (no recibe toques).
+    com.frikimusic.ui.components.ChristmasDecor()
     }
 }
 
