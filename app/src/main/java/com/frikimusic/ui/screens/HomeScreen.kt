@@ -170,7 +170,11 @@ private fun rememberHomeTheme(): HomeTheme {
     return remember(scheme.background, scheme.onBackground, type, pageBackdrop) {
         val base = if (dark) Color.White else scheme.onBackground
         HomeTheme(
+<<<<<<< HEAD
             backdrop = pageBackdrop,
+=======
+            backdrop = scheme.background,
+>>>>>>> 166ffdc (.)
             ink = base.copy(alpha = 0.94f),
             soft = base.copy(alpha = 0.58f),
             faint = base.copy(alpha = 0.42f),
@@ -536,10 +540,10 @@ fun HomeScreen(
                         }
 
                         if (guestHomeSections.isNotEmpty()) {
-                            items(
+                            itemsIndexed(
                                 items = guestHomeSections.filterNot { it === quickPicksShelf }.take(4),
-                                key = { "home_guest_${it.title}" },
-                            ) { section ->
+                                key = { index, it -> "home_guest_${index}_${it.title}" },
+                            ) { _, section ->
                                 Shelf {
                                     ShelfHeader(section.title)
                                     SongRail(
@@ -563,12 +567,13 @@ fun HomeScreen(
                         }
 
                         if (spotifyAuthenticated && appearance.showSpotifyContent && spotifyHome != null) {
-                            items(
+                            // Spotify puede devolver dos secciones con el mismo título; la clave lleva el índice.
+                            itemsIndexed(
                                 items = spotifyHome!!.sections
                                     .filter { appearance.isSpotifySectionVisible(it.title) }
                                     .filterNot { isContinueListening(it.title) },
-                                key = { "home_spotify_${it.title}" },
-                            ) { section ->
+                                key = { index, it -> "home_spotify_${index}_${it.title}" },
+                            ) { _, section ->
                                 Shelf {
                                     SpotifyHomeSection(
                                         section = section,
@@ -1150,7 +1155,7 @@ private fun FriendsListeningRail(
         contentPadding = PaddingValues(horizontal = HomeInset),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(friends, key = { "friend_${it.userId}" }) { friend ->
+        itemsIndexed(friends, key = { index, it -> "friend_${it.userId}_$index" }) { _, friend ->
             val videoId = friend.videoId.orEmpty()
             val song = Song(
                 id = videoId,
@@ -1257,7 +1262,7 @@ private fun DailyDiscoverRow(
         contentPadding = PaddingValues(horizontal = HomeInset),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(songs, key = { "daily_${it.id}" }) { song ->
+        itemsIndexed(songs, key = { index, it -> "daily_${it.id}_$index" }) { _, song ->
             val isActive = currentSong?.id == song.id
             val shape = RoundedCornerShape(14.dp)
             Box(
@@ -1339,7 +1344,7 @@ private fun TrackColumns(
         verticalArrangement = Arrangement.spacedBy(0.dp),
         modifier = Modifier.fillMaxWidth().height(rowHeight * rows),
     ) {
-        itemsIndexed(songs, key = { _, song -> song.id }) { _, song ->
+        itemsIndexed(songs, key = { index, song -> "${song.id}_$index" }) { _, song ->
             var menuOpen by remember { mutableStateOf(false) }
             val hasMenu = onStartRadio != null || onAddToQueue != null
             HomeTrackRow(
@@ -1478,7 +1483,7 @@ private fun SongRail(
         contentPadding = PaddingValues(horizontal = HomeInset),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(songs.take(12), key = { it.id }) { song ->
+        itemsIndexed(songs.take(12), key = { index, it -> "${it.id}_$index" }) { _, song ->
             val isActive = currentSong?.id == song.id
             Column(modifier = Modifier.width(HomeRailCover).clickable { onSongClick(song) }) {
                 Box {
@@ -1541,7 +1546,7 @@ private fun HorizontalArtistList(
         contentPadding = PaddingValues(horizontal = HomeInset),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        items(artists, key = { it.name }) { artist ->
+        itemsIndexed(artists, key = { index, it -> "${it.name}_$index" }) { _, artist ->
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.width(100.dp).clickable { onArtistClick(artist.name) },
@@ -1579,7 +1584,7 @@ private fun LocalPlaylistRail(
         contentPadding = PaddingValues(horizontal = HomeInset),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(playlists.take(12), key = { it.id }) { playlist ->
+        itemsIndexed(playlists.take(12), key = { index, it -> "${it.id}_$index" }) { _, playlist ->
             Column(modifier = Modifier.width(HomeRailCover).clickable { onPlaylistClick(playlist) }) {
                 Box {
                     val coverModifier = Modifier
@@ -1650,7 +1655,7 @@ private fun SpotifyHomeSection(
         contentPadding = PaddingValues(horizontal = HomeInset),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(section.items, key = { it.hashCode() }) { item ->
+        itemsIndexed(section.items, key = { index, it -> "${it.hashCode()}_$index" }) { _, item ->
             when (item) {
                 is SpotifyHomeFeedItem.Artist -> {
                     Column(

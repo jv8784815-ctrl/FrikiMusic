@@ -12,6 +12,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.unit.sp
+import com.frikimusic.ui.components.EditorialCard
+import com.frikimusic.ui.components.EditorialHeader
+import com.frikimusic.ui.components.EditorialInset
+import com.frikimusic.ui.components.EditorialTopBar
+import com.frikimusic.ui.components.rememberEditorialStyle
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -141,6 +147,7 @@ fun LibraryScreen(
                         onSettings = if (destination == LibraryDestination.DEVICE) ({ showDeviceSettings = true }) else null,
                     )
                 }
+<<<<<<< HEAD
             } else if (isSurco) {
                 if (destination != null) {
                     SurcoSubBar(
@@ -170,11 +177,28 @@ fun LibraryScreen(
                     if (destination == LibraryDestination.DEVICE) {
                         IconButton(onClick = { showDeviceSettings = true }) {
                             Icon(Icons.Filled.Settings, contentDescription = "Ajustes de audios locales")
+=======
+            } else if (destination != null) {
+                EditorialTopBar(
+                    title = when (destination) {
+                        LibraryDestination.LIKED -> "Me gusta"
+                        LibraryDestination.PLAYLISTS -> "Playlists"
+                        LibraryDestination.OFFLINE -> "Offline"
+                        LibraryDestination.CACHE -> "Caché"
+                        LibraryDestination.DEVICE -> "En tu dispositivo"
+                        null -> "Biblioteca"
+                    },
+                    onBack = { if (source != null) source = null else destination = null },
+                    actions = {
+                        if (destination == LibraryDestination.DEVICE) {
+                            IconButton(onClick = { showDeviceSettings = true }) {
+                                Icon(Icons.Filled.Settings, contentDescription = "Ajustes de audios locales")
+                            }
+>>>>>>> 166ffdc (.)
                         }
-                    }
-                },
-                colors = libraryTopBarColors,
-            )
+                    },
+                )
+            }
         }
     ) { padding ->
         when {
@@ -365,15 +389,19 @@ private fun LibraryHome(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp), contentPadding = PaddingValues(bottom = 24.dp + LocalBottomBarInset.current)
+        modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = EditorialInset),
+        verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(bottom = 24.dp + LocalBottomBarInset.current)
     ) {
         item {
             Column(Modifier.fillMaxWidth()) {
-                Text("FrikiMusic", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull(if (signedIn) "YouTube Music conectado" else null, if (spotifySignedIn) "Spotify conectado" else null).joinToString(" · ").ifBlank { "Tu música y tus colecciones" }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                EditorialHeader(
+                    label = "Tu música",
+                    title = "Biblioteca",
+                    subtitle = listOfNotNull(if (signedIn) "YouTube Music conectado" else null, if (spotifySignedIn) "Spotify conectado" else null).joinToString(" · ").ifBlank { "Tu música y tus colecciones" },
+                    inset = 0.dp,
+                )
                 if (signedIn || spotifySignedIn) {
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp)) {
                         if (signedIn) TextButton(onClick = onSignOut) { Text("Salir de YouTube") }
                         if (spotifySignedIn) TextButton(onClick = onSpotifySignOut) { Text("Salir de Spotify") }
                     }
@@ -381,11 +409,11 @@ private fun LibraryHome(
             }
         }
         item {
+            val t = rememberEditorialStyle()
             Text(
-                "Colecciones",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                "COLECCIONES",
+                style = t.label,
+                color = t.faint,
             )
         }
         item {
@@ -456,24 +484,21 @@ private fun DeviceLibraryCard(
         omitWhatsapp && totalCount != visibleCount -> "$visibleCount archivos · ${totalCount - visibleCount} notas de WhatsApp omitidas"
         else -> "$visibleCount archivos de audio en tu dispositivo"
     }
-    LiquidGlassPanel(
-        accentColor = accentColor,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
-    ) {
+    val t = rememberEditorialStyle()
+    EditorialCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, top = 18.dp, bottom = 18.dp, end = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 18.dp, top = 16.dp, bottom = 16.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassIconBadge(Icons.Filled.PhoneAndroid, accentColor, size = 44.dp)
+            Icon(Icons.Filled.PhoneAndroid, contentDescription = null, tint = accentColor, modifier = Modifier.size(26.dp))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("En tu dispositivo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("En tu dispositivo", style = t.cardTitle.copy(fontSize = 16.sp, lineHeight = 20.sp), color = t.ink)
                 Spacer(Modifier.height(2.dp))
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = t.cardSub, color = t.soft, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = onSettingsClick) {
-                Icon(Icons.Filled.Settings, contentDescription = "Ajustes de audios locales", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Filled.Settings, contentDescription = "Ajustes de audios locales", tint = t.soft)
             }
         }
     }
@@ -618,20 +643,17 @@ private fun OfflineAlbumTracks(
 
 @Composable
 private fun LibraryMainCard(title: String, subtitle: String, icon: ImageVector, accentColor: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    LiquidGlassPanel(
-        accentColor = accentColor,
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(24.dp),
-    ) {
+    val t = rememberEditorialStyle()
+    EditorialCard(modifier = modifier, onClick = onClick) {
         Column(
-            Modifier.fillMaxWidth().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            GlassIconBadge(icon, accentColor, size = 44.dp)
+            Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(26.dp))
             Column {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(title, style = t.cardTitle.copy(fontSize = 16.sp, lineHeight = 20.sp), color = t.ink)
                 Spacer(Modifier.height(4.dp))
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = t.cardSub, color = t.soft, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -663,13 +685,15 @@ private fun SourcePicker(
 
 @Composable
 private fun SourceCard(name: String, description: String, icon: ImageVector, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
+    val t = rememberEditorialStyle()
+    EditorialCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(16.dp))
             Column {
-                Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(name, style = t.title, color = t.ink)
+                Spacer(Modifier.height(2.dp))
+                Text(description, style = t.cardSub, color = t.soft)
             }
         }
     }

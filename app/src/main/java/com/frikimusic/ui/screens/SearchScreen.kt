@@ -4,6 +4,15 @@ import com.frikimusic.ui.components.LocalBottomBarInset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.frikimusic.ui.components.EditorialChip
+import com.frikimusic.ui.components.EditorialHeader
+import com.frikimusic.ui.components.EditorialInset
+import com.frikimusic.ui.components.EditorialSearchField
+import com.frikimusic.ui.components.EditorialSectionLabel
+import com.frikimusic.ui.components.rememberEditorialStyle
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -80,7 +89,9 @@ fun SearchScreen(
     val totalResults = songResults.size + artistResults.size + albumResults.size + liveResults.size
     val hasSearched = query.trim().length >= 2
 
+    val t = rememberEditorialStyle()
     Box(modifier = modifier.fillMaxSize()) {
+<<<<<<< HEAD
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -129,6 +140,18 @@ fun SearchScreen(
                     disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
                     errorIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
                 )
+=======
+        Column(modifier = Modifier.fillMaxSize()) {
+            EditorialHeader(label = "Explora", title = "Buscar")
+            Spacer(modifier = Modifier.height(14.dp))
+
+            EditorialSearchField(
+                value = query,
+                onValueChange = viewModel::onSearchQueryChange,
+                placeholder = "Canciones, artistas, álbumes...",
+                onSearch = viewModel::performSearch,
+                modifier = Modifier.padding(horizontal = EditorialInset),
+>>>>>>> 166ffdc (.)
             )
 
             if (hasSearched && (isSearching || totalResults > 0)) {
@@ -147,13 +170,11 @@ fun SearchScreen(
             when {
                 isSearching && totalResults == 0 -> SearchResultsSkeleton(modifier = Modifier.weight(1f))
 
-                !hasSearched -> SearchEmptyState(
-                    icon = Icons.Default.Search,
-                    title = if (query.isBlank()) "Busca tu próxima canción favorita" else "Sigue escribiendo",
-                    message = if (query.isBlank()) {
-                        "Escribe el nombre de una canción, artista o álbum para empezar."
-                    } else {
-                        "Escribe al menos dos caracteres para buscar."
+                !hasSearched -> SearchIdleState(
+                    typing = query.isNotBlank(),
+                    onGenreClick = { genre ->
+                        viewModel.onSearchQueryChange(genre)
+                        viewModel.performSearch()
                     },
                     modifier = Modifier.weight(1f),
                 )
@@ -167,11 +188,28 @@ fun SearchScreen(
 
                 else -> {
                     if (isSearching) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = EditorialInset),
+                            color = t.solid,
+                            trackColor = t.line,
+                        )
                     }
+<<<<<<< HEAD
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                         contentPadding = PaddingValues(bottom = LocalBottomBarInset.current),
+=======
+                    Text(
+                        text = "$totalResults RESULTADOS",
+                        style = t.label,
+                        color = t.faint,
+                        modifier = Modifier.padding(horizontal = EditorialInset).padding(bottom = 6.dp),
+                    )
+
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = LocalBottomBarInset.current),
+>>>>>>> 166ffdc (.)
                         modifier = Modifier.weight(1f)
                     ) {
                         val showArtists = selectedTab == SearchTab.ALL || selectedTab == SearchTab.ARTISTS
@@ -236,7 +274,48 @@ fun SearchScreen(
     }
 }
 
+<<<<<<< HEAD
 @OptIn(ExperimentalMaterial3Api::class)
+=======
+private val SearchGenres = listOf(
+    "Pop", "Rock", "Hip hop", "Reggaetón", "Electrónica", "Latina",
+    "Indie", "Jazz", "Clásica", "R&B", "Salsa", "Baladas",
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SearchIdleState(
+    typing: Boolean,
+    onGenreClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val t = rememberEditorialStyle()
+    Column(modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        if (typing) {
+            Text(
+                text = "Escribe al menos dos caracteres para buscar.",
+                style = t.cardSub,
+                color = t.soft,
+                modifier = Modifier.padding(horizontal = EditorialInset, vertical = 4.dp),
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        EditorialSectionLabel(title = "Géneros", label = "Para empezar")
+        Spacer(Modifier.height(10.dp))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = EditorialInset),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SearchGenres.forEach { genre ->
+                EditorialChip(text = genre, selected = false, onClick = { onGenreClick(genre) })
+            }
+        }
+        Spacer(Modifier.height(24.dp + LocalBottomBarInset.current))
+    }
+}
+
+>>>>>>> 166ffdc (.)
 @Composable
 private fun SearchTabRow(
     selectedTab: SearchTab,
@@ -251,6 +330,7 @@ private fun SearchTabRow(
         SearchTab.ARTISTS to "Artistas · $artistCount",
         SearchTab.ALBUMS to "Álbumes · $albumCount",
     )
+<<<<<<< HEAD
     androidx.compose.foundation.lazy.LazyRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(horizontal = 0.dp),
@@ -263,17 +343,36 @@ private fun SearchTabRow(
                 label = { Text(label, style = MaterialTheme.typography.labelLarge) },
                 shape = RoundedCornerShape(50),
             )
+=======
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = EditorialInset),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        tabs.forEach { (tab, label) ->
+            EditorialChip(text = label, selected = selectedTab == tab, onClick = { onTabSelected(tab) })
+>>>>>>> 166ffdc (.)
         }
     }
 }
 
 @Composable
 private fun SearchSectionHeader(title: String) {
+    val t = rememberEditorialStyle()
     Text(
         text = title,
+<<<<<<< HEAD
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
+=======
+        style = t.title,
+        color = t.ink,
+        modifier = Modifier.padding(start = 8.dp, top = 18.dp, bottom = 6.dp),
+>>>>>>> 166ffdc (.)
     )
 }
 

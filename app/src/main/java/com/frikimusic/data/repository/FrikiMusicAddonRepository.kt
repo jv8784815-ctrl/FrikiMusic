@@ -692,7 +692,13 @@ class FrikiMusicAddonRepository @Inject constructor(
         }
     }
 
+    /**
+     * Se guarda con claves JSON fijas a mano. Antes se usaba Gson por reflexión y, en la versión
+     * release, R8 renombra los campos de [FrikiMusicAddon]: lo guardado no se podía leer al
+     * reabrir la app y el addon desaparecía.
+     */
     private fun persist() {
+<<<<<<< HEAD
         // Claves escritas a mano: con gson.toJson(data class) el APK release (R8) guarda los campos con
         // nombres ofuscados y al reabrir la app parseStoredAddon no los reconoce y el addon "desaparece".
         val array = JsonArray()
@@ -719,6 +725,32 @@ class FrikiMusicAddonRepository @Inject constructor(
             array.add(item)
         }
         // commit() y no apply(): si el sistema mata el proceso justo después de agregar, no se pierde.
+=======
+        val array = JsonArray()
+        _addons.value.forEach { addon ->
+            array.add(JsonObject().apply {
+                addProperty("id", addon.id)
+                addProperty("name", addon.name)
+                addProperty("version", addon.version)
+                addProperty("baseUrl", addon.baseUrl)
+                addProperty("enabled", addon.enabled)
+                addProperty("allowDownloads", addon.allowDownloads)
+                addon.selectedQuality?.let { addProperty("selectedQuality", it) }
+                add("qualityOptions", JsonArray().also { options ->
+                    addon.qualityOptions.forEach { option ->
+                        options.add(JsonObject().apply {
+                            addProperty("label", option.label)
+                            addProperty("value", option.value)
+                        })
+                    }
+                })
+                add("settingDefaults", JsonObject().also { defaults ->
+                    addon.settingDefaults.forEach { (key, value) -> defaults.addProperty(key, value) }
+                })
+            })
+        }
+        // commit(): el addon debe quedar en disco aunque el sistema cierre la app justo después.
+>>>>>>> 166ffdc (.)
         preferences.edit().putString(PREF_ADDONS, array.toString()).commit()
     }
 
