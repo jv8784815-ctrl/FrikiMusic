@@ -12,6 +12,8 @@ data class AudioTechInfo(
     val sizeBytes: Long? = null,
     val decoder: String? = null,
     val highQualityEngine: Boolean = false,
+    /** Dispositivo de salida: "USB DAC · nombre · hasta 192 kHz", Bluetooth, auriculares o altavoz. */
+    val output: String? = null,
 ) {
     val channelLabel: String?
         get() = when (channels) {

@@ -216,6 +216,64 @@ class MusicPlayer @Inject constructor(
     private val _audioTechInfo = MutableStateFlow<com.frikimusic.data.audio.AudioTechInfo?>(null)
     val audioTechInfo: StateFlow<com.frikimusic.data.audio.AudioTechInfo?> = _audioTechInfo.asStateFlow()
 
+    // ── Salida de audio (DAC USB, Bluetooth, auriculares) ───────────────────────────────────────
+    private val outputAudioManager by lazy { appContext.getSystemService(android.media.AudioManager::class.java) }
+
+    private fun currentOutputLabel(): String? = runCatching {
+        val devices = outputAudioManager.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)
+        fun maxRate(d: android.media.AudioDeviceInfo): String? =
+            d.sampleRates.maxOrNull()?.takeIf { it > 0 }?.let { " · hasta ${it / 1000} kHz" }
+        devices.firstOrNull {
+            it.type == android.media.AudioDeviceInfo.TYPE_USB_DEVICE ||
+                it.type == android.media.AudioDeviceInfo.TYPE_USB_HEADSET ||
+                it.type == android.media.AudioDeviceInfo.TYPE_USB_ACCESSORY
+        }?.let { "USB DAC · ${it.productName}${maxRate(it).orEmpty()}" }
+            ?: devices.firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP }
+                ?.let { "Bluetooth · ${it.productName}" }
+            ?: devices.firstOrNull {
+                it.type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                    it.type == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET
+            }?.let { "Auriculares con cable" }
+            ?: "Altavoz del teléfono"
+    }.getOrNull()
+
+    init {
+        // Al conectar o quitar un DAC se actualiza la salida mostrada (Oboe reabre el flujo solo).
+        runCatching {
+            outputAudioManager.registerAudioDeviceCallback(
+                object : android.media.AudioDeviceCallback() {
+                    private fun refresh() {
+                        _audioTechInfo.value = _audioTechInfo.value?.copy(output = currentOutputLabel())
+                    }
+                    override fun onAudioDevicesAdded(addedDevices: Array<out android.media.AudioDeviceInfo>?) = refresh()
+                    override fun onAudioDevicesRemoved(removedDevices: Array<out android.media.AudioDeviceInfo>?) = refresh()
+                },
+                android.os.Handler(android.os.Looper.getMainLooper()),
+            )
+        }
+    }
+
+    // Canción cuya calidad se está mostrando: al cambiar de canción se borra la anterior enseguida.
+    private var qualitySongId: String? = null
+
+    private fun provisionalQuality(streamUrl: String): com.frikimusic.data.audio.AudioQuality? {
+        val uri = runCatching { Uri.parse(streamUrl) }.getOrNull() ?: return null
+        val itag = uri.getQueryParameter("itag")
+        val mime = uri.getQueryParameter("mime")
+        val codec = when {
+            itag in setOf("249", "250", "251") -> "OPUS"
+            itag in setOf("139", "140", "141") || mime == "audio/mp4" -> "AAC"
+            mime == "audio/webm" -> "OPUS"
+            else -> return null
+        }
+        val clen = uri.getQueryParameter("clen")?.toLongOrNull()
+        val dur = uri.getQueryParameter("dur")?.toDoubleOrNull()
+        val kbps = if (clen != null && dur != null && clen > 0 && dur > 0.0) {
+            (clen * 8 / dur / 1000).toInt().takeIf { it in 16..1500 }
+        } else null
+        return com.frikimusic.data.audio.AudioQualityClassifier.classify(codec, kbps, null, null)
+    }
+
     private val formatSerial = MutableStateFlow(0)
     private var upgradeJob: Job? = null
     private var upgradeGeneration = 0L
@@ -231,7 +289,7 @@ class MusicPlayer @Inject constructor(
      
      
      
-    private fun resolveBitrateKbps(format: androidx.media3.common.Format, uri: Uri?): Int? {
+    private fun resolveBitrateKbps(format: androidx.media3.common.Format, uri: Uri?, maxKbps: Int = 1500): Int? {
         val none = androidx.media3.common.Format.NO_VALUE
         listOf(format.bitrate, format.averageBitrate, format.peakBitrate)
             .firstOrNull { it != none && it > 0 }
@@ -240,7 +298,7 @@ class MusicPlayer @Inject constructor(
         val dur = uri.getQueryParameter("dur")?.toDoubleOrNull() ?: return null
         if (clen <= 0 || dur <= 0.0) return null
         val kbps = (clen * 8 / dur / 1000).toInt()
-        return kbps.takeIf { it in 16..1500 }
+        return kbps.takeIf { it in 16..maxKbps }
     }
 
     private fun qualityOf(format: androidx.media3.common.Format, uri: Uri?): com.frikimusic.data.audio.AudioQuality {
@@ -257,7 +315,9 @@ class MusicPlayer @Inject constructor(
                 ?.let { com.frikimusic.data.audio.AudioQualityClassifier.flacInfo(it) }
                 ?.let { (rate, bits) -> sampleRate = rate; bitDepth = bits }
         }
-        return com.frikimusic.data.audio.AudioQualityClassifier.classify(codec, resolveBitrateKbps(format, uri), sampleRate, bitDepth)
+        // Los códecs sin pérdida (FLAC...) superan con holgura los 1500 kbps de los de pérdida.
+        val maxKbps = if (codec in setOf("FLAC", "ALAC", "WAV", "AIFF")) 12_000 else 1500
+        return com.frikimusic.data.audio.AudioQualityClassifier.classify(codec, resolveBitrateKbps(format, uri, maxKbps), sampleRate, bitDepth)
     }
 
     private fun techOf(format: androidx.media3.common.Format, uri: Uri?): com.frikimusic.data.audio.AudioTechInfo {
@@ -312,7 +372,7 @@ class MusicPlayer @Inject constructor(
             if (isStandby && holdStandbyPublish) return
             _audioFormatInfo.value = description?.let { if (rustDecoder) "$it · HQ" else it }
             _audioQuality.value = quality?.copy(hq = rustDecoder)
-            _audioTechInfo.value = tech?.copy(decoder = decoderLabel, highQualityEngine = rustDecoder)
+            _audioTechInfo.value = tech?.copy(decoder = decoderLabel, highQualityEngine = rustDecoder, output = currentOutputLabel())
         }
         target.addAnalyticsListener(object : AnalyticsListener {
             override fun onAudioInputFormatChanged(
@@ -987,6 +1047,14 @@ class MusicPlayer @Inject constructor(
     /** Carga [song] en el reproductor principal: HLS directo para directos, normal para el resto. */
     private fun loadMedia(song: Song, streamUrl: String, startPositionMs: Long? = null) {
         currentStreamUrl = streamUrl
+        if (song.id != qualitySongId) {
+            // Canción nueva: se quita el códec de la anterior y se muestra uno provisional
+            // (sacado de la URL) hasta que el reproductor lea el formato real.
+            qualitySongId = song.id
+            _audioFormatInfo.value = null
+            _audioTechInfo.value = null
+            _audioQuality.value = provisionalQuality(streamUrl)
+        }
         val live = isHlsUrl(streamUrl)
         // Solo audio: un directo de YouTube trae vídeo; se desactiva y se limita al mínimo.
         exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()

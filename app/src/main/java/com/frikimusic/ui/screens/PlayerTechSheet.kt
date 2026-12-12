@@ -88,6 +88,7 @@ private fun buildReport(song: Song, quality: AudioQuality?, tech: AudioTechInfo?
     tech?.codecs?.let { appendLine("Códecs: $it") }
     tech?.channelLabel?.let { appendLine("Canales: $it") }
     tech?.decoder?.let { appendLine("Decodificador: $it") }
+    tech?.output?.let { appendLine("Salida: $it") }
     tech?.itag?.let { appendLine("itag: $it") }
     tech?.source?.let { appendLine("Fuente: $it") }
     tech?.sizeBytes?.let { appendLine("Tamaño: ${formatBytes(it)}") }
@@ -188,6 +189,7 @@ internal fun AudioTechSheetContent(
             tech?.itag?.let { add("itag" to it) }
             tech?.decoder?.let { add("Decodificador" to it) }
             tech?.let { add("Motor de audio" to if (it.highQualityEngine) "Motor propio" else "Estándar (Android)") }
+            tech?.output?.let { add("Salida" to it) }
         }
         if (rows.isNotEmpty()) {
             Surface(shape = RoundedCornerShape(22.dp), color = colors.surfaceContainerHigh) {

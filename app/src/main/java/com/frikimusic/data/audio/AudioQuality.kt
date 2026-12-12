@@ -40,7 +40,16 @@ data class AudioQuality(
 
     /** Versión corta para espacios reducidos: "OPUS · 160 kbps". */
     val compactDetail: String
-        get() = bitrateKbps?.let { "$codec · $it kbps" } ?: codec
+        get() = if (lossless) {
+            buildList {
+                add(codec)
+                bitDepth?.let { add("$it bit") }
+                sampleRateHz?.let { add(formatKhz(it)) }
+                if (size == 1) bitrateKbps?.let { add("$it kbps") }
+            }.joinToString(" · ")
+        } else {
+            bitrateKbps?.let { "$codec · $it kbps" } ?: codec
+        }
 
     private fun formatKhz(hz: Int): String =
         if (hz % 1000 == 0) "${hz / 1000} kHz" else String.format(Locale.getDefault(), "%.1f kHz", hz / 1000f)
