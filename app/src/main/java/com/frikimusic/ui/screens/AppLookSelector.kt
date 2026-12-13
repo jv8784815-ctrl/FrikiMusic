@@ -54,17 +54,8 @@ internal fun AppLookSelector(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             AppLookOption(
-                look = AppLook.NUEVA,
-                title = "Nueva",
-                subtitle = "Editorial con tipografía grande",
-                selected = selected == AppLook.NUEVA,
-                accentColor = accentColor,
-                onClick = { onSelect(AppLook.NUEVA) },
-                modifier = Modifier.weight(1f),
-            )
-            AppLookOption(
                 look = AppLook.TEST,
-                title = "Test",
+                title = "Elegante",
                 subtitle = "Sobrio y premium, en serif y cristal",
                 selected = selected == AppLook.TEST,
                 accentColor = accentColor,
@@ -82,7 +73,7 @@ internal fun AppLookSelector(
             )
         }
         Text(
-            text = "Nueva cambia el Home. Test cambia Home, reproductor, estadísticas, búsqueda, perfil de artista y biblioteca. El resto de pantallas se irán sumando.",
+            text = "Elegante cambia Home, reproductor, estadísticas, búsqueda, perfil de artista y biblioteca. El resto de pantallas se irán sumando.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp),
@@ -122,7 +113,6 @@ private fun AppLookOption(
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 when (look) {
-                    AppLook.NUEVA -> drawNewLookPreview(accentColor)
                     AppLook.TEST -> drawTestLookPreview(accentColor)
                     AppLook.PREDETERMINADA -> drawDefaultLookPreview(accentColor, baseSurface, onSurface)
                 }
@@ -164,49 +154,6 @@ private fun AppLookOption(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
         )
-    }
-}
-
-private fun DrawScope.drawNewLookPreview(accent: Color) {
-    val w = size.width
-    val h = size.height
-    drawRect(Color(0xFF08090C))
-    drawRect(
-        brush = Brush.verticalGradient(
-            0f to accent.copy(alpha = 0.28f),
-            0.55f to Color.Transparent,
-        ),
-    )
-
-    val discCenter = Offset(w * 0.86f, h * 0.27f)
-    val discR = w * 0.62f
-    drawCircle(Color(0xFF0D0E12), radius = discR, center = discCenter)
-    for (i in 1..6) {
-        drawCircle(
-            color = Color.White.copy(alpha = 0.07f),
-            radius = discR * (0.38f + i * 0.095f),
-            center = discCenter,
-            style = Stroke(width = 1f),
-        )
-    }
-    drawCircle(accent.copy(alpha = 0.95f), radius = discR * 0.26f, center = discCenter)
-    drawCircle(Color(0xFF08090C), radius = discR * 0.035f, center = discCenter)
-
-    drawRoundRect(Color.White.copy(alpha = 0.92f), Offset(w * 0.09f, h * 0.15f), Size(w * 0.40f, h * 0.045f), CornerRadius(h * 0.02f))
-    drawRoundRect(Color.White.copy(alpha = 0.55f), Offset(w * 0.09f, h * 0.215f), Size(w * 0.28f, h * 0.045f), CornerRadius(h * 0.02f))
-
-    drawCircle(accent, radius = w * 0.016f, center = Offset(w * 0.10f, h * 0.505f))
-    drawRoundRect(Color.White.copy(alpha = 0.75f), Offset(w * 0.15f, h * 0.49f), Size(w * 0.32f, h * 0.03f), CornerRadius(h * 0.015f))
-    drawLine(Color.White.copy(alpha = 0.14f), Offset(w * 0.09f, h * 0.56f), Offset(w * 0.91f, h * 0.56f), strokeWidth = 1f)
-
-    val sleeve = w * 0.30f
-    val top = h * 0.61f
-    listOf(w * 0.09f, w * 0.54f).forEachIndexed { index, x ->
-        val tint = if (index == 0) accent.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.16f)
-        drawCircle(Color(0xFF14161B), radius = sleeve * 0.5f, center = Offset(x + sleeve * 0.92f, top + sleeve * 0.5f))
-        drawCircle(accent.copy(alpha = 0.8f), radius = sleeve * 0.13f, center = Offset(x + sleeve * 0.92f, top + sleeve * 0.5f))
-        drawRoundRect(tint, Offset(x, top), Size(sleeve, sleeve), CornerRadius(w * 0.03f))
-        drawRoundRect(Color.White.copy(alpha = 0.7f), Offset(x, top + sleeve + h * 0.02f), Size(sleeve * 0.8f, h * 0.018f), CornerRadius(h * 0.01f))
     }
 }
 

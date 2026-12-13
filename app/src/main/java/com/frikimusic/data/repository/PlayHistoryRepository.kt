@@ -39,25 +39,67 @@ class PlayHistoryRepository @Inject constructor(
         }
     }
 
-    fun record(song: Song, listenedSeconds: Int) {
+    // Escucha en curso: se va sumando en vivo y se cierra con record().
+    private class OpenSession(val songId: String, val playedAtMillis: Long, var credited: Int)
+    private var open: OpenSession? = null
+
+    private fun newEvent(song: Song, listenedSeconds: Int) = PlayEvent(
+        songId = song.id,
+        title = song.title,
+        artist = song.artist,
+        thumbnailUrl = song.thumbnailUrl,
+        album = song.album,
+        durationSeconds = song.durationSeconds,
+        playedAtMillis = System.currentTimeMillis(),
+        listenedSeconds = listenedSeconds,
+    )
+
+    private fun publish(events: List<PlayEvent>) {
+        val trimmed = events.take(MAX_EVENTS)
+        _events.value = trimmed
+        pendingWrites.trySend(trimmed)
+    }
+
+    /** Progreso en vivo: el reproductor lo llama cada pocos segundos con lo escuchado de la canción actual. */
+    @Synchronized
+    fun recordProgress(song: Song, listenedSeconds: Int) {
         if (listenedSeconds < MIN_LISTENED_SECONDS) return
-        val event = PlayEvent(
-            songId = song.id,
-            title = song.title,
-            artist = song.artist,
-            thumbnailUrl = song.thumbnailUrl,
-            album = song.album,
-            durationSeconds = song.durationSeconds,
-            playedAtMillis = System.currentTimeMillis(),
-            listenedSeconds = listenedSeconds,
-        )
-        val updatedEvents = (listOf(event) + _events.value).take(MAX_EVENTS)
-        _events.value = updatedEvents
-         
-         
-         
-        pendingWrites.trySend(updatedEvents)
+        val session = open
+        if (session == null || session.songId != song.id) {
+            val event = newEvent(song, listenedSeconds)
+            open = OpenSession(song.id, event.playedAtMillis, listenedSeconds)
+            publish(listOf(event) + _events.value)
+            ledger.add(event)
+        } else {
+            creditOpen(session, listenedSeconds)
+        }
+    }
+
+    /** Cierre de la escucha (cambio de canción, fin, parar): deja el total final. */
+    @Synchronized
+    fun record(song: Song, listenedSeconds: Int) {
+        val session = open
+        open = null
+        if (session != null && session.songId == song.id) {
+            creditOpen(session, listenedSeconds)
+            return
+        }
+        if (listenedSeconds < MIN_LISTENED_SECONDS) return
+        val event = newEvent(song, listenedSeconds)
+        publish(listOf(event) + _events.value)
         ledger.add(event)
+    }
+
+    private fun creditOpen(session: OpenSession, listenedSeconds: Int) {
+        val delta = listenedSeconds - session.credited
+        if (delta <= 0) return
+        session.credited = listenedSeconds
+        val current = _events.value
+        val index = current.indexOfFirst { it.songId == session.songId && it.playedAtMillis == session.playedAtMillis }
+        if (index < 0) return
+        val updated = current[index].copy(listenedSeconds = listenedSeconds)
+        publish(current.toMutableList().also { it[index] = updated })
+        ledger.addSeconds(updated, delta)
     }
 
     private fun load(): List<PlayEvent> = runCatching {

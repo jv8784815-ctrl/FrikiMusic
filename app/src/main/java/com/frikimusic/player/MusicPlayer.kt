@@ -525,6 +525,22 @@ class MusicPlayer @Inject constructor(
     init {
         observePlaybackProgress()
         observeEngineChanges()
+        observeListeningTime()
+    }
+
+    // Cada 15 s suma lo escuchado de la canción actual, para que los minutos suban en vivo.
+    private fun observeListeningTime() {
+        playerScope.launch {
+            while (true) {
+                delay(15_000L)
+                if (!exoPlayerLazy.isInitialized() || !exoPlayer.isPlaying) continue
+                if (_crossfadeActive.value || crossfadeJob?.isActive == true || pendingFlipSong != null) continue
+                val song = _currentSong.value ?: continue
+                val raw = (exoPlayer.currentPosition / 1000L).toInt().coerceAtLeast(0)
+                val seconds = if (song.durationSeconds > 0) raw.coerceAtMost(song.durationSeconds) else raw
+                playHistory.recordProgress(song, seconds)
+            }
+        }
     }
 
      

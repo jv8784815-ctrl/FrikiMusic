@@ -66,16 +66,6 @@ fun SearchScreen(
         )
         return
     }
-    if (LocalAppearanceSettings.current.appLook == AppLook.NUEVA) {
-        NewSearchScreen(
-            modifier = modifier,
-            viewModel = viewModel,
-            onSongClick = onSongClick,
-            onArtistClick = onArtistClick,
-            onAlbumClick = onAlbumClick,
-        )
-        return
-    }
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
     val songResults by viewModel.searchResults.collectAsStateWithLifecycle()
     val artistResults by viewModel.artistResults.collectAsStateWithLifecycle()

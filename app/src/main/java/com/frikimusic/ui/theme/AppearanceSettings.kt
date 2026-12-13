@@ -68,7 +68,6 @@ enum class WidgetContentMode {
 
 enum class AppLook {
     PREDETERMINADA,
-    NUEVA,
     TEST,
 }
 
@@ -125,12 +124,18 @@ class AppearanceSettings private constructor(context: Context) {
         }.getOrDefault(PlayerSliderStyle.STANDARD)
     )
         private set
-    var playerDesign by mutableStateOf(
-        runCatching {
-            PlayerDesign.valueOf(preferences.getString(KEY_PLAYER_DESIGN, PlayerDesign.CLASICO.name)!!)
-        }.getOrDefault(PlayerDesign.CLASICO)
-    )
+    var playerDesign by mutableStateOf(loadPlayerDesign())
         private set
+
+    // Usuarios nuevos: portada completa. Quien ya usaba la app sin elegir diseño sigue con el clásico.
+    // El resultado se guarda para que no cambie después. Un diseño eliminado (iPod) pasa a portada completa.
+    private fun loadPlayerDesign(): PlayerDesign {
+        val stored = preferences.getString(KEY_PLAYER_DESIGN, null)
+        stored?.let { runCatching { PlayerDesign.valueOf(it) }.getOrNull() }?.let { return it }
+        val design = if (stored == null && preferences.all.isNotEmpty()) PlayerDesign.CLASICO else PlayerDesign.PORTADA_COMPLETA
+        preferences.edit().putString(KEY_PLAYER_DESIGN, design.name).apply()
+        return design
+    }
     var appFont by mutableStateOf(
         runCatching { AppFont.valueOf(preferences.getString(KEY_APP_FONT, AppFont.SYSTEM.name)!!) }
             .getOrDefault(AppFont.SYSTEM)

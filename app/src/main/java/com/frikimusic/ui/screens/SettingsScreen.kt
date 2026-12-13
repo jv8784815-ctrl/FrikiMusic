@@ -193,7 +193,6 @@ fun SettingsScreen(
     var showRoomSettings by remember { mutableStateOf(false) }
     var showAccounts by remember { mutableStateOf(false) }
     var showAiSettings by remember { mutableStateOf(false) }
-    var showFrikiAuth by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val signedIn by libraryViewModel.signedIn.collectAsStateWithLifecycle()
@@ -205,7 +204,7 @@ fun SettingsScreen(
     val onConnectYoutube = { youtubeLoginLauncher.launch(Intent(context, com.frikimusic.ui.auth.YouTubeLoginActivity::class.java)) }
 
     val inSubScreen = showAppearance || showPlayerAudio || showStorage || showAdvanced ||
-        showRoomSettings || showAccounts || showAiSettings || showFrikiAuth || showFrikiMusicAddons || showLyricsProviders
+        showRoomSettings || showAccounts || showAiSettings || showFrikiMusicAddons || showLyricsProviders
     androidx.activity.compose.BackHandler(enabled = inSubScreen) {
         showAppearance = false
         showPlayerAudio = false
@@ -216,7 +215,6 @@ fun SettingsScreen(
         showRoomSettings = false
         showAccounts = false
         showAiSettings = false
-        showFrikiAuth = false
     }
 
     if (showAppearance) {
@@ -256,11 +254,6 @@ fun SettingsScreen(
 
     if (showAiSettings) {
         AiSettingsScreen(onBack = { showAiSettings = false }, accentColor = accentColor)
-        return
-    }
-
-    if (showFrikiAuth) {
-        FrikiAuthSettingsScreen(onBack = { showFrikiAuth = false }, accentColor = accentColor)
         return
     }
 
@@ -359,16 +352,6 @@ fun SettingsScreen(
             onClick = { showAdvanced = true },
         ),
     )
-    val accountGroup = listOf(
-        SettingsMenuItem(
-            key = "friki_auth",
-            icon = Icons.Default.Lock,
-            title = "Friki Auth",
-            subtitle = "Gestiona tu cuenta social, nombre y contraseña",
-            accent = violet,
-            onClick = { showFrikiAuth = true },
-        ),
-    )
 
     val scrollBehavior = settingsScrollBehavior()
     Scaffold(
@@ -386,6 +369,12 @@ fun SettingsScreen(
                 bottom = 32.dp + LocalBottomBarInset.current
             ),
         ) {
+            item(key = "settings_version") {
+                Column(modifier = Modifier.padding(horizontal = SettingsDimensions.ScreenHorizontalPadding)) {
+                    AppVersionCard(accentColor = accentColor)
+                }
+            }
+            item(key = "settings_spacing_version") { Spacer(Modifier.height(10.dp)) }
             item(key = "settings_profile") {
                 SettingsProfileHeader(
                     title = if (linkedServices.isEmpty()) "Conecta tus cuentas" else "Cuentas conectadas",
@@ -398,6 +387,12 @@ fun SettingsScreen(
                     onClick = { showAccounts = true },
                 )
             }
+            item(key = "settings_spacing_icon") { Spacer(Modifier.height(10.dp)) }
+            item(key = "settings_app_icon") {
+                Column(modifier = Modifier.padding(horizontal = SettingsDimensions.ScreenHorizontalPadding)) {
+                    AppIconPickerCard(viewModel = appIconViewModel, accentColor = accentColor)
+                }
+            }
             item(key = "settings_spacing_0") { Spacer(Modifier.height(20.dp)) }
             item(key = "settings_header_experience") { SettingsSectionHeader("Experiencia") }
             item(key = "settings_group_experience") { SettingsMenuGroup(experienceGroup) }
@@ -408,9 +403,6 @@ fun SettingsScreen(
             item(key = "settings_header_data") { SettingsSectionHeader("Datos") }
             item(key = "settings_group_data") { SettingsMenuGroup(dataGroup) }
             item(key = "settings_spacing_3") { Spacer(Modifier.height(SettingsDimensions.SectionSpacing)) }
-            item(key = "settings_header_account") { SettingsSectionHeader("Cuenta social") }
-            item(key = "settings_group_friki_auth") { SettingsMenuGroup(accountGroup) }
-            item(key = "settings_spacing_4") { Spacer(Modifier.height(SettingsDimensions.SectionSpacing)) }
             item(key = "settings_header_community") { SettingsSectionHeader("Comunidad") }
             item(key = "settings_community") {
                 Column(
@@ -428,8 +420,6 @@ fun SettingsScreen(
                     modifier = Modifier.padding(horizontal = SettingsDimensions.ScreenHorizontalPadding),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    AppVersionCard(accentColor = accentColor)
-                    AppIconPickerCard(viewModel = appIconViewModel, accentColor = accentColor)
                     CreatorCreditCard()
                 }
             }
@@ -2647,7 +2637,6 @@ private val selectablePlayerDesigns = listOf(
     PlayerDesign.COMPACTO,
     PlayerDesign.PORTADA_COMPLETA,
     PlayerDesign.EXPRESIVO,
-    PlayerDesign.IPOD,
     PlayerDesign.SPOTIFY,
     PlayerDesign.INDEFINIDO,
     PlayerDesign.ANIME,
@@ -2679,7 +2668,6 @@ private fun PlayerDesign.label(): String = when (this) {
     PlayerDesign.COMPACTO -> "Pequeño"
     PlayerDesign.PORTADA_COMPLETA -> "Portada completa"
     PlayerDesign.EXPRESIVO -> "Expresivo"
-    PlayerDesign.IPOD -> "iPod clásico"
     PlayerDesign.SPOTIFY -> "Spotify"
     PlayerDesign.INDEFINIDO -> "Indefinido"
     PlayerDesign.ANIME -> "Anime"

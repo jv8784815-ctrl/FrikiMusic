@@ -37,6 +37,18 @@ data class MonthLedger(
         val name = e.artist.primaryArtistName().trim()
         if (name.isNotBlank()) artists.count(name.lowercase(), name)
     }
+
+    /** Suma solo segundos a una escucha que ya se contó (progreso en vivo): no cuenta otra reproducción. */
+    fun addSeconds(e: PlayEvent, delta: Int, zone: ZoneId) {
+        val at = Instant.ofEpochMilli(e.playedAtMillis).atZone(zone)
+        val secs = delta.toLong()
+        seconds += secs
+        hours[at.hour] += secs
+        weekdays[at.dayOfWeek.value - 1] += secs
+        songs[e.songId]?.let { it.seconds += secs }
+        val name = e.artist.primaryArtistName().trim()
+        if (name.isNotBlank()) artists[name.lowercase()]?.let { it.seconds += secs }
+    }
 }
 
 data class YearData(

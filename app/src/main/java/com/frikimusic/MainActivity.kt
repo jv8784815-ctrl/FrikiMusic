@@ -100,6 +100,9 @@ sealed class Screen(
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @javax.inject.Inject
+    lateinit var appIconRepository: com.frikimusic.data.repository.AppIconRepository
+
 
     private fun hideStatusBar() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -164,7 +167,7 @@ class MainActivity : ComponentActivity() {
         // Enlace de playlist compartida que abrió la app (solo en un arranque nuevo, no al rotar).
         if (savedInstanceState == null) com.frikimusic.data.share.ShareLinkInbox.offer(intent)
         hideStatusBar()
-        com.frikimusic.util.AppIconMigration.resetToDefaultOnce(this)
+        appIconRepository.applyDefaultOnce()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {

@@ -13,7 +13,6 @@ enum class PlayerDesign {
     MATERIAL_EXTENDIDO,
     EDITORIAL,
     PORTADA_COMPLETA,
-    IPOD,
     SPOTIFY,
     INDEFINIDO,
     ANIME,

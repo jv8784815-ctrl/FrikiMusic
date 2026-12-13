@@ -20,8 +20,8 @@ android {
         minSdk = 26
         targetSdk = 37
 
-        versionCode = 6
-        versionName = "3.1.4"
+        versionCode = 7
+        versionName = "4.7.8"
 
         val spotifyClientId = providers.gradleProperty("FRIKIMUSIC_SPOTIFY_CLIENT_ID").orElse("").get()
         buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"$spotifyClientId\"")

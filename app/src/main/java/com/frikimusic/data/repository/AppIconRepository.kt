@@ -18,6 +18,14 @@ enum class AppIcon(
     val fandom: String?,
     val credit: String,
 ) {
+    NAVIDAD(
+        key = "navidad",
+        aliasName = "com.frikimusic.AppIconNavidad",
+        drawableName = "app_icon_navidad",
+        label = "Navidad icon",
+        fandom = null,
+        credit = "Josexo",
+    ),
     CLASSIC(
         key = "classic",
         aliasName = "com.frikimusic.AppIconClassic",
@@ -200,10 +208,17 @@ class AppIconRepository @Inject constructor(
 
     private fun loadStoredIcon(): AppIcon {
         val storedKey = preferences.getString(KEY_SELECTED_ICON, null)
-        return AppIcon.entries.firstOrNull { it.key == storedKey } ?: AppIcon.CLASSIC
+        return AppIcon.entries.firstOrNull { it.key == storedKey } ?: AppIcon.NAVIDAD
     }
 
     fun currentIcon(): AppIcon = _currentIcon.value
+
+    /** Una sola vez: deja el icono de Navidad seleccionado a todos, aunque tuvieran otro elegido. */
+    fun applyDefaultOnce() {
+        if (preferences.getBoolean(KEY_DEFAULT_APPLIED, false)) return
+        selectIcon(AppIcon.NAVIDAD)
+        preferences.edit().putBoolean(KEY_DEFAULT_APPLIED, true).apply()
+    }
 
     fun selectIcon(icon: AppIcon) {
         val packageManager = appContext.packageManager
@@ -224,5 +239,7 @@ class AppIconRepository @Inject constructor(
 
     private companion object {
         const val KEY_SELECTED_ICON = "selected_icon"
+        // Cambia el sufijo (v2, v3…) si algún día quieres volver a forzar el icono predeterminado.
+        const val KEY_DEFAULT_APPLIED = "navidad_default_v1"
     }
 }

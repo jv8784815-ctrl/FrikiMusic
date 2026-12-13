@@ -58,6 +58,16 @@ class YearLedgerRepository @Inject constructor(
         }
     }
 
+    /** Suma segundos a una escucha ya registrada (progreso en vivo). */
+    fun addSeconds(event: PlayEvent, deltaSeconds: Int) {
+        queue.trySend {
+            val ym = monthOf(event.playedAtMillis)
+            val ledger = read(ym) ?: return@trySend
+            ledger.addSeconds(event, deltaSeconds, zone)
+            write(ym, ledger)
+        }
+    }
+
     /** Primera vez: rellena con el historial y con los resúmenes mensuales ya archivados. */
     fun backfill(events: List<PlayEvent>) {
         queue.trySend {

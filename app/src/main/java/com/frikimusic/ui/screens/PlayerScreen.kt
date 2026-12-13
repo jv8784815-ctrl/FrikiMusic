@@ -475,24 +475,6 @@ private fun PlayerScreenContent(
         onSkipNext = { com.frikimusic.ui.Haptics.tick(); viewModel.playNext() },
         onSkipPrevious = { com.frikimusic.ui.Haptics.tick(); viewModel.playPrevious() },
     )
-    } else if (!isLandscape && appearanceSettings.playerDesign == com.frikimusic.ui.theme.PlayerDesign.IPOD) {
-    IPodPlayerDesign(
-        song = displaySong,
-        isPlaying = isPlaying,
-        progress = progress,
-        duration = duration,
-        isLiked = isLiked,
-        hasNext = hasNext,
-        hasPrevious = hasPrevious,
-        onBack = onBack,
-        onPlayPause = { com.frikimusic.ui.Haptics.tick(); viewModel.togglePlayPause() },
-        onToggleLike = { com.frikimusic.ui.Haptics.confirm().also { viewModel.toggleLike(displaySong) } },
-        onQueueClick = { showQueue = true },
-        onOptionsClick = { showPlayerOptions = true },
-        onSeek = viewModel::seekTo,
-        onSkipNext = { com.frikimusic.ui.Haptics.tick(); viewModel.playNext() },
-        onSkipPrevious = { com.frikimusic.ui.Haptics.tick(); viewModel.playPrevious() },
-    )
     } else if (!isLandscape && appearanceSettings.playerDesign == com.frikimusic.ui.theme.PlayerDesign.SPOTIFY) {
     val aboutViewModel: com.frikimusic.ui.viewmodel.ArtistAboutViewModel = hiltViewModel()
     val artistAbout by aboutViewModel.about.collectAsStateWithLifecycle()
