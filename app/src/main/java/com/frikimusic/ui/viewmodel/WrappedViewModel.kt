@@ -109,6 +109,15 @@ class WrappedViewModel @Inject constructor(
         viewModelScope.launch {
             delay(8_000)
             runCatching { preview.prefetchIfDue() }
+            // Países de los artistas de los últimos meses, para que Wrapped ya los traiga cargados.
+            runCatching {
+                val names = withContext(Dispatchers.Default) {
+                    repository.availableMonths().take(3)
+                        .mapNotNull { repository.load(it) }
+                        .flatMap { repository.artistNames(it) }
+                }
+                artistCountries.prefetch(names)
+            }
         }
     }
 

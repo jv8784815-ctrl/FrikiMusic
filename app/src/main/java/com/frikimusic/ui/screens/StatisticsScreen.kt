@@ -27,10 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Share
@@ -165,12 +163,6 @@ fun StatisticsScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { wrappedViewModel.openYear(test = true) }) {
-                        Icon(Icons.Filled.Celebration, contentDescription = "Probar Wrapped anual")
-                    }
-                    IconButton(onClick = wrappedViewModel::openDemo) {
-                        Icon(Icons.Filled.Science, contentDescription = "Probar resumen")
-                    }
                     IconButton(
                         onClick = {
                             wrappedViewModel.refreshMonths()

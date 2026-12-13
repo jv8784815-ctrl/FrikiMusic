@@ -96,7 +96,6 @@ sealed class Screen(
     data object Search : Screen("search", "Search", Icons.Filled.Search, Icons.Outlined.Search)
     data object Library : Screen("library", "Library", Icons.Filled.LibraryMusic, Icons.Outlined.LibraryMusic)
     data object More : Screen("more", "More", Icons.Filled.MoreVert, Icons.Outlined.MoreVert)
-    data object Social : Screen("social", "Social", Icons.Filled.Groups, Icons.Filled.Groups)
 }
 
 @AndroidEntryPoint
@@ -165,6 +164,7 @@ class MainActivity : ComponentActivity() {
         // Enlace de playlist compartida que abrió la app (solo en un arranque nuevo, no al rotar).
         if (savedInstanceState == null) com.frikimusic.data.share.ShareLinkInbox.offer(intent)
         hideStatusBar()
+        com.frikimusic.util.AppIconMigration.resetToDefaultOnce(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -462,7 +462,6 @@ private fun MainScreenContent() {
                                 context.startActivity(Intent(context, com.frikimusic.ui.auth.SpotifyAuthActivity::class.java))
                             },
                         )
-                        Screen.Social -> FrikiSocialScreen(accentColor = animatedAccentColor)
                         Screen.More -> SettingsScreen(
                             onBack = { selectedScreen = Screen.Home },
                             accentColor = animatedAccentColor,
@@ -575,12 +574,11 @@ private fun MainScreenContent() {
             )
 
             TopLevelRoute.Main -> if (useGlassNav) {
-                val displayOrder = listOf(Screen.Home, Screen.Library, Screen.Social, Screen.More, Screen.Search)
+                val displayOrder = listOf(Screen.Home, Screen.Library, Screen.More, Screen.Search)
                 val glassTabs = remember {
                     listOf(
                         BottomTab(Screen.Home.title, FrikiMusicIcons.Play),
                         BottomTab(Screen.Library.title, FrikiMusicIcons.Library),
-                        BottomTab(Screen.Social.title, Icons.Default.Groups),
                         BottomTab(Screen.More.title, Icons.Rounded.MoreHoriz),
                         BottomTab(Screen.Search.title, FrikiMusicIcons.Search),
                     )
@@ -653,13 +651,12 @@ private fun MainScreenContent() {
                                 com.frikimusic.ui.components.LiquidGlassNavEntry(Screen.Home.title, Screen.Home.selectedIcon, Screen.Home.unselectedIcon),
                                 com.frikimusic.ui.components.LiquidGlassNavEntry(Screen.Search.title, Screen.Search.selectedIcon, Screen.Search.unselectedIcon),
                                 com.frikimusic.ui.components.LiquidGlassNavEntry(Screen.Library.title, Screen.Library.selectedIcon, Screen.Library.unselectedIcon),
-                                com.frikimusic.ui.components.LiquidGlassNavEntry(Screen.Social.title, Screen.Social.selectedIcon, Screen.Social.unselectedIcon),
                                 com.frikimusic.ui.components.LiquidGlassNavEntry(Screen.More.title, Screen.More.selectedIcon, Screen.More.unselectedIcon),
                             ),
-                            selectedIndex = listOf(Screen.Home, Screen.Search, Screen.Library, Screen.Social, Screen.More).indexOf(selectedScreen),
+                            selectedIndex = listOf(Screen.Home, Screen.Search, Screen.Library, Screen.More).indexOf(selectedScreen),
                             accentColor = animatedAccentColor,
                             onItemSelected = { index ->
-                                selectedScreen = listOf(Screen.Home, Screen.Search, Screen.Library, Screen.Social, Screen.More)[index]
+                                selectedScreen = listOf(Screen.Home, Screen.Search, Screen.Library, Screen.More)[index]
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -673,7 +670,7 @@ private fun MainScreenContent() {
                 CompositionLocalProvider(LocalBottomBarInset provides padding.calculateBottomPadding()) {
                 Row(modifier = Modifier.fillMaxSize().background(appBackgroundBrush)) {
                 if (wideLayout) {
-                    val railScreens = listOf(Screen.Home, Screen.Search, Screen.Library, Screen.Social, Screen.More)
+                    val railScreens = listOf(Screen.Home, Screen.Search, Screen.Library, Screen.More)
                     AppNavigationRail(
                         screens = railScreens,
                         selected = selectedScreen,

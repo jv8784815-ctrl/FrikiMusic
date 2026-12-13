@@ -6,7 +6,13 @@ import com.frikimusic.data.model.WrappedCountry
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -30,6 +36,28 @@ class ArtistCountryRepository @Inject constructor(
         .readTimeout(8, TimeUnit.SECONDS)
         .build()
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // MusicBrainz pide como máximo 1 petición por segundo: una sola puerta para resolve y prefetch.
+    private val gate = Mutex()
+    private var prefetchJob: Job? = null
+
+    /** Busca en segundo plano los países que falten y los deja en caché, para que Wrapped ya los tenga. */
+    fun prefetch(names: List<String>) {
+        val pending = names.distinct().filterNot { preferences.contains(key(it)) }
+        if (pending.isEmpty()) return
+        prefetchJob?.cancel()
+        prefetchJob = scope.launch {
+            for (name in pending) {
+                gate.withLock {
+                    if (preferences.contains(key(name))) return@withLock
+                    val result = runCatching { lookup(name) }
+                    if (result.isSuccess) preferences.edit().putString(key(name), result.getOrNull().orEmpty()).apply()
+                    delay(1100)
+                }
+            }
+        }
+    }
+
     fun resolve(names: List<String>): Flow<WrappedCountries> = flow {
         val found = LinkedHashMap<String, String>()
         var checked = 0
@@ -43,13 +71,19 @@ class ArtistCountryRepository @Inject constructor(
         val total = checked + pending.size
         emit(snapshot(names, found, checked, total, unknown))
         pending.forEach { name ->
-            val result = runCatching { lookup(name) }
-            val code = result.getOrNull()
-            if (result.isSuccess) preferences.edit().putString(key(name), code.orEmpty()).apply()
+            var fetched = false
+            val code = gate.withLock {
+                val stored = preferences.getString(key(name), null)
+                if (stored != null) return@withLock stored.takeIf { it.isNotEmpty() }
+                fetched = true
+                val result = runCatching { lookup(name) }
+                if (result.isSuccess) preferences.edit().putString(key(name), result.getOrNull().orEmpty()).apply()
+                result.getOrNull()
+            }
             if (code == null) unknown++ else found[name] = code
             checked++
             emit(snapshot(names, found, checked, total, unknown))
-            delay(1100)
+            if (fetched) gate.withLock { delay(1100) }
         }
     }.flowOn(Dispatchers.IO)
 

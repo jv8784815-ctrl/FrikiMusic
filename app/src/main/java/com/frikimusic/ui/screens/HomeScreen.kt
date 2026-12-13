@@ -220,21 +220,6 @@ fun HomeScreen(
         )
         return
     }
-    if (appLook == AppLook.NUEVA) {
-        NewHomeScreen(
-            onSongClick = onSongClick,
-            onArtistClick = onArtistClick,
-            onAlbumClick = onAlbumClick,
-            onPlaylistClick = onPlaylistClick,
-            onLocalPlaylistClick = onLocalPlaylistClick,
-            onSettingsClick = onSettingsClick,
-            onStatisticsClick = onStatisticsClick,
-            onRoomModeClick = onRoomModeClick,
-            modifier = modifier,
-            viewModel = viewModel,
-        )
-        return
-    }
 
     val recentSongs by viewModel.recentSongs.collectAsStateWithLifecycle()
     val artists by viewModel.artists.collectAsStateWithLifecycle()
