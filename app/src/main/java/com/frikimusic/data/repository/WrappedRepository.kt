@@ -60,6 +60,20 @@ class WrappedRepository @Inject constructor(
         )
     }
 
+    fun artistNames(data: WrappedData): List<String> {
+        val fromHistory = history.events.value
+            .filter { monthKeyOf(it.playedAtMillis) == data.monthKey }
+            .groupBy { it.artist.primaryArtistName().trim().lowercase() }
+            .filterKeys { it.isNotBlank() }
+            .values
+            .sortedByDescending { plays -> plays.sumOf { it.listenedSeconds } }
+            .map { plays -> plays.first().artist.primaryArtistName().trim() }
+        return fromHistory
+            .ifEmpty { (data.artistPool ?: data.topArtists).map { it.name } }
+            .filterNot { it.startsWith(SAMPLE_ARTIST_PREFIX) }
+            .take(COUNTRY_ARTISTS)
+    }
+
     suspend fun withGenres(data: WrappedData): WrappedData {
         if (!data.topGenres.isNullOrEmpty()) return data
         val pool = (data.artistPool ?: data.topArtists)
@@ -287,6 +301,7 @@ class WrappedRepository @Inject constructor(
         const val POOL_COUNT = 12
         const val GENRE_ARTISTS = 10
         const val GENRE_COUNT = 4
+        const val COUNTRY_ARTISTS = 60
         const val SAMPLE_ARTIST_PREFIX = "Artista de ejemplo"
     }
 }

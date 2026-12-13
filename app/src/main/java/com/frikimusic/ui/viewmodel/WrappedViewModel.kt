@@ -1,8 +1,18 @@
 package com.frikimusic.ui.viewmodel
 
+import com.frikimusic.data.model.WrappedCountries
+import com.frikimusic.data.repository.ArtistCountryRepository
+import kotlinx.coroutines.Job
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.frikimusic.data.model.WrappedData
+import android.content.Context
+import com.frikimusic.data.model.*
+import com.frikimusic.data.repository.ArtistGenreRepository
+import com.frikimusic.data.repository.ArtistPhotoRepository
+import com.frikimusic.data.repository.YearLedgerRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
+import java.time.ZoneId
 import com.frikimusic.data.repository.WrappedRepository
 import com.frikimusic.data.repository.WrappedSongPreview
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,7 +28,12 @@ import javax.inject.Inject
 @HiltViewModel
 class WrappedViewModel @Inject constructor(
     private val repository: WrappedRepository,
+    private val artistCountries: ArtistCountryRepository,
     val preview: WrappedSongPreview,
+    private val ledger: YearLedgerRepository,
+    private val genres: ArtistGenreRepository,
+    private val photos: ArtistPhotoRepository,
+    @ApplicationContext context: Context,
 ) : ViewModel() {
 
     private val _wrapped = MutableStateFlow<WrappedData?>(null)
@@ -27,7 +42,61 @@ class WrappedViewModel @Inject constructor(
     private val _months = MutableStateFlow<List<String>>(emptyList())
     val months: StateFlow<List<String>> = _months.asStateFlow()
 
+    private val _countries = MutableStateFlow<WrappedCountries?>(null)
+    val countries: StateFlow<WrappedCountries?> = _countries.asStateFlow()
+
+    private var countriesJob: Job? = null
     private var checkedThisSession = false
+
+    private val yearPrefs = context.getSharedPreferences("wrapped_year", Context.MODE_PRIVATE)
+    private val _year = MutableStateFlow<YearData?>(null)
+    val year: StateFlow<YearData?> = _year.asStateFlow()
+
+    /** En enero todavía se muestra el año que acaba de terminar. */
+    private fun wrappedYear(): Int = LocalDate.now().let { if (it.monthValue == 1) it.year - 1 else it.year }
+
+    fun openYear(test: Boolean = false) {
+        viewModelScope.launch { loadYear(test) }
+    }
+
+    private suspend fun loadYear(test: Boolean): Boolean {
+        val y = wrappedYear()
+        val real = withContext(Dispatchers.Default) { buildYear(y, ledger.months(y)) }
+        val data = real?.takeIf { test || it.plays >= 10 } ?: if (test) sampleYear(y) else return false
+        _year.value = withContext(Dispatchers.IO) { enrich(data).copy(isTest = test) }
+        return true
+    }
+
+    private suspend fun enrich(data: YearData): YearData {
+        val artists = data.topArtists.map { it.copy(thumb = photos.cachedPhoto(it.title) ?: it.thumb) }
+        data.topArtists.take(5).forEach { photos.ensurePhoto(it.title) }
+        val found = runCatching { genres.genresFor(data.topArtists.map { it.title }) }.getOrDefault(emptyMap())
+        val totals = data.topArtists.mapNotNull { a -> found[a.title]?.let { it to a.seconds } }
+            .groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+        val sum = totals.values.sum().coerceAtLeast(1L)
+        val top = totals.entries.sortedByDescending { it.value }.take(4)
+            .map { WrappedGenre(it.key, it.value, (it.value * 100 / sum).toInt()) }
+        return data.copy(topArtists = artists, genres = top)
+    }
+
+    /** Solo para el botón de prueba cuando aún no hay historial. */
+    private fun sampleYear(y: Int): YearData {
+        val start = LocalDate.of(y, 1, 1).atStartOfDay(ZoneId.systemDefault()).toInstant()
+        val months = (1..12).map { m ->
+            MonthLedger(m).also { ledger ->
+                repeat(30 + (m * 17) % 40) { i ->
+                    val n = if (i % 3 == 0) 1 else (i + m) % 9 + 1
+                    val at = start.plusSeconds(((m - 1) * 30L + i % 27) * 86_400L + 72_000L)
+                    ledger.add(PlayEvent("demo_$n", "Canción de ejemplo $n", "Artista $n", "", null, 200, at.toEpochMilli(), 190), ZoneId.systemDefault())
+                }
+            }
+        }
+        return buildYear(y, months)!!
+    }
+
+    fun dismissYear() {
+        _year.value = null
+    }
 
     init {
         viewModelScope.launch {
@@ -40,13 +109,20 @@ class WrappedViewModel @Inject constructor(
         if (checkedThisSession) return
         checkedThisSession = true
         viewModelScope.launch {
+            // En diciembre el resumen anual sale solo, una vez.
+            val today = LocalDate.now()
+            val yearKey = "shown_${today.year}"
+            if (today.monthValue == 12 && !yearPrefs.getBoolean(yearKey, false) && loadYear(test = false)) {
+                yearPrefs.edit().putBoolean(yearKey, true).apply()
+                return@launch
+            }
             val data = withContext(Dispatchers.Default) {
                 val key = repository.pendingPromptKey() ?: return@withContext null
                 val loaded = repository.load(key)
                 repository.markPrompted(key)
                 loaded
             }
-            if (data != null) _wrapped.value = withContext(Dispatchers.IO) { repository.withGenres(data) }
+            if (data != null) show(withContext(Dispatchers.IO) { repository.withGenres(data) })
         }
     }
 
@@ -59,18 +135,30 @@ class WrappedViewModel @Inject constructor(
     fun open(key: String) {
         viewModelScope.launch {
             val data = withContext(Dispatchers.Default) { repository.load(key) }
-            if (data != null) _wrapped.value = withContext(Dispatchers.IO) { repository.withGenres(data) }
+            if (data != null) show(withContext(Dispatchers.IO) { repository.withGenres(data) })
         }
     }
 
     fun openDemo() {
         viewModelScope.launch {
             val data = withContext(Dispatchers.IO) { repository.demoWithGenres() }
-            _wrapped.value = data
+            show(data)
+        }
+    }
+
+    private fun show(data: WrappedData) {
+        countriesJob?.cancel()
+        val names = repository.artistNames(data)
+        _countries.value = WrappedCountries(emptyList(), 0, names.size, 0)
+        _wrapped.value = data
+        countriesJob = viewModelScope.launch {
+            artistCountries.resolve(names).collect { _countries.value = it }
         }
     }
 
     fun dismiss() {
+        countriesJob?.cancel()
         _wrapped.value = null
+        _countries.value = null
     }
 }

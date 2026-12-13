@@ -1,5 +1,21 @@
 package com.frikimusic.ui.screens
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.ColorUtils
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import coil3.SingletonImageLoader
+import coil3.request.SuccessResult
+import coil3.toBitmap
+import com.frikimusic.data.model.WrappedCountries
+import com.frikimusic.ui.theme.extractMostFrequentColor
+import com.frikimusic.ui.theme.toneFor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.Manifest
 import android.content.ContentValues
 import android.content.Context
@@ -125,15 +141,15 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private const val PAGE_MS = 7000
-private const val WEB_LABEL = "frikimusic.org"
-private const val BRAND_GLYPH = "フ"
+internal const val PAGE_MS = 7000
+internal const val WEB_LABEL = "frikimusic.org"
+internal const val BRAND_GLYPH = "フ"
 private const val PHOTO_AGENT = "FrikiMusic/1.0 (artist profile image)"
-private val WrappedInk = Color(0xFF07050D)
-private val Lime = Color(0xFFD7FF4A)
-private val SpanishLocale = Locale("es")
+internal val WrappedInk = Color(0xFF07050D)
+internal val Lime = Color(0xFFD7FF4A)
+internal val SpanishLocale = Locale("es")
 
-private enum class WrappedPage { Intro, Minutes, TopArtist, TopArtists, TopSong, TopSongs, Genres, Habits, Streak, Summary }
+private enum class WrappedPage { Intro, Minutes, TopArtist, TopArtists, Countries, TopSong, TopSongs, Genres, Habits, Streak, Summary }
 
 private class WrappedPalette(
     val base: Color,
@@ -154,6 +170,38 @@ private val ArtistPalette = WrappedPalette(
 private val ArtistsPalette = WrappedPalette(
     Color(0xFF16061C), listOf(Color(0xFFFF4FA3), Color(0xFF7B4DFF), Color(0xFFFFA63D)), Color(0xFFFFC2EA), Color(0xFFFFD9F2),
 )
+private val CountriesPalette = WrappedPalette(
+    Color(0xFF07121A), listOf(Color(0xFF2FC9FF), Color(0xFF7A4DFF), Color(0xFF16E08A)), Lime, Color(0xFFCFEFFF),
+)
+private val PaletteOrder = listOf(
+    "Intro", "Minutes", "TopArtist", "TopArtists", "Countries",
+    "TopSong", "TopSongs", "Genres", "Habits", "Streak", "Summary",
+)
+private val LocalCoverColors = staticCompositionLocalOf { emptyList<Color>() }
+
+private fun mixedPalette(palette: WrappedPalette, order: Int, covers: List<Color>): WrappedPalette {
+    if (covers.isEmpty()) return palette
+    val pool = if (covers.size >= 3) covers else covers + covers.map { it.shiftHue(38f) } + covers.map { it.shiftHue(-38f) }
+    val ordered = if ((order / pool.size) % 2 == 0) pool else pool.reversed()
+    val start = order % pool.size
+    val rotated = ordered.drop(start) + ordered.take(start)
+    return WrappedPalette(
+        base = rotated.first().toneFor(0.07f, maxSaturation = 0.6f),
+        blobs = rotated.take(3).map { it.toneFor(0.40f, maxSaturation = 0.8f) },
+        accent = palette.accent,
+        soft = palette.soft,
+    )
+}
+
+private fun Color.shiftHue(degrees: Float): Color {
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(toArgb(), hsl)
+    hsl[0] = (hsl[0] + degrees + 360f) % 360f
+    return Color(ColorUtils.HSLToColor(hsl))
+}
+
+private fun paletteKey(page: WrappedPage): Int = PaletteOrder.indexOf(page.name)
+
 private val SongPalette = WrappedPalette(
     Color(0xFF1A0A06), listOf(Color(0xFFFF6A3D), Color(0xFFFFC53D), Color(0xFFFF3D81)), Color(0xFFFFE36B), Color(0xFFFFD8C2),
 )
@@ -173,11 +221,15 @@ private val SummaryPalette = WrappedPalette(
     Color(0xFF0C0618), listOf(Color(0xFF7A4DFF), Color(0xFFC6FF3D), Color(0xFFFF4FA3)), Lime, Color(0xFFD9CCFF),
 )
 
+private fun paletteName(palette: WrappedPalette): String =
+    WrappedPage.entries.first { paletteFor(it) === palette }.name
+
 private fun paletteFor(page: WrappedPage): WrappedPalette = when (page) {
     WrappedPage.Intro -> IntroPalette
     WrappedPage.Minutes -> MinutesPalette
     WrappedPage.TopArtist -> ArtistPalette
     WrappedPage.TopArtists -> ArtistsPalette
+    WrappedPage.Countries -> CountriesPalette
     WrappedPage.TopSong -> SongPalette
     WrappedPage.TopSongs -> SongsPalette
     WrappedPage.Genres -> GenresPalette
@@ -186,11 +238,12 @@ private fun paletteFor(page: WrappedPage): WrappedPalette = when (page) {
     WrappedPage.Summary -> SummaryPalette
 }
 
-private fun pagesFor(data: WrappedData): List<WrappedPage> = buildList {
+private fun pagesFor(data: WrappedData, hasCountries: Boolean): List<WrappedPage> = buildList {
     add(WrappedPage.Intro)
     add(WrappedPage.Minutes)
     if (data.topArtists.isNotEmpty()) add(WrappedPage.TopArtist)
     if (data.topArtists.size >= 2) add(WrappedPage.TopArtists)
+    if (hasCountries) add(WrappedPage.Countries)
     if (data.topSongs.isNotEmpty()) add(WrappedPage.TopSong)
     if (data.topSongs.size >= 2) add(WrappedPage.TopSongs)
     if (!data.topGenres.isNullOrEmpty()) add(WrappedPage.Genres)
@@ -211,20 +264,21 @@ fun wrappedMonthLabel(key: String): String {
 }
 
 @Composable
-fun WrappedScreen(data: WrappedData, preview: WrappedSongPreview, onDismiss: () -> Unit) {
+fun WrappedScreen(data: WrappedData, preview: WrappedSongPreview, countries: WrappedCountries?, onDismiss: () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        WrappedContent(data = data, preview = preview, onDismiss = onDismiss)
+        WrappedContent(data = data, preview = preview, countries = countries, onDismiss = onDismiss)
     }
 }
 
 @Composable
-private fun WrappedContent(data: WrappedData, preview: WrappedSongPreview, onDismiss: () -> Unit) {
+private fun WrappedContent(data: WrappedData, preview: WrappedSongPreview, countries: WrappedCountries?, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val pages = remember(data) { pagesFor(data) }
+    val hasCountries = (countries?.total ?: 0) > 0
+    val pages = remember(data, hasCountries) { pagesFor(data, hasCountries) }
     var index by remember { mutableIntStateOf(0) }
     var holding by remember { mutableStateOf(false) }
     var sharePause by remember { mutableStateOf(false) }
@@ -271,13 +325,12 @@ private fun WrappedContent(data: WrappedData, preview: WrappedSongPreview, onDis
     val topSong = data.topSongs.firstOrNull()
     val previewPlaying by preview.isPlaying.collectAsState()
 
-    LaunchedEffect(topSong?.songId) {
-        if (topSong != null) preview.ensureCached(topSong)
-    }
-    val onSongPage = page == WrappedPage.TopSong || page == WrappedPage.TopSongs
-    LaunchedEffect(onSongPage, paused, topSong?.songId) {
+    var foreground by remember { mutableStateOf(true) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { foreground = false }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { foreground = true }
+    LaunchedEffect(topSong?.songId, foreground) {
         if (topSong == null) return@LaunchedEffect
-        if (onSongPage && !paused) {
+        if (foreground) {
             if (preview.ensureCached(topSong)) preview.play(topSong)
         } else {
             preview.pause()
@@ -289,7 +342,16 @@ private fun WrappedContent(data: WrappedData, preview: WrappedSongPreview, onDis
     val songUrl = data.topSongs.firstOrNull()?.thumbnailUrl
     val artistAccent by rememberArtworkTint(artistUrl, fallback = Color(0xFF2F3E5C), userAgent = PHOTO_AGENT, rich = true)
     val songAccent by rememberArtworkTint(songUrl, fallback = Color(0xFF4A2F5C), userAgent = PHOTO_AGENT, rich = true)
-    val backdrop by animateColorAsState(paletteFor(page).base, tween(600), label = "wrappedBackdrop")
+    val coverColors = (0 until 5).mapNotNull { slot ->
+        val url = data.topSongs.getOrNull(slot)?.thumbnailUrl?.takeIf { it.isNotBlank() }
+        val color by rememberArtworkAccentFrom(url)
+        color
+    }.distinct()
+    val backdrop by animateColorAsState(
+        mixedPalette(paletteFor(page), paletteKey(page), coverColors).base,
+        tween(600),
+        label = "wrappedBackdrop",
+    )
 
     Box(modifier = Modifier.fillMaxSize().background(backdrop)) {
         Box(
@@ -360,24 +422,27 @@ private fun WrappedContent(data: WrappedData, preview: WrappedSongPreview, onDis
                             drawLayer(layer)
                         }
                 ) {
-                    AnimatedContent(
-                        targetState = index,
-                        transitionSpec = { fadeIn(tween(420)) togetherWith fadeOut(tween(260)) },
-                        label = "wrappedPage",
-                    ) { current ->
-                        val target = pages[current]
-                        val tint = if (target == WrappedPage.TopSong || target == WrappedPage.TopSongs) songAccent else artistAccent
-                        when (target) {
-                            WrappedPage.Intro -> IntroPage(data, tint)
-                            WrappedPage.Minutes -> MinutesPage(data, tint)
-                            WrappedPage.TopArtist -> TopArtistPage(data, data.topArtists.first(), tint)
-                            WrappedPage.TopArtists -> TopArtistsPage(data, data.topArtists, tint)
-                            WrappedPage.TopSong -> TopSongPage(data, data.topSongs.first(), tint, previewPlaying)
-                            WrappedPage.TopSongs -> TopSongsPage(data, data.topSongs, tint)
-                            WrappedPage.Genres -> GenresPage(data, tint)
-                            WrappedPage.Habits -> HabitsPage(data, tint)
-                            WrappedPage.Streak -> StreakPage(data, tint)
-                            WrappedPage.Summary -> SummaryPage(data, tint)
+                    CompositionLocalProvider(LocalCoverColors provides coverColors) {
+                        AnimatedContent(
+                            targetState = index,
+                            transitionSpec = { fadeIn(tween(420)) togetherWith fadeOut(tween(260)) },
+                            label = "wrappedPage",
+                        ) { current ->
+                            val target = pages[current]
+                            val tint = if (target == WrappedPage.TopSong || target == WrappedPage.TopSongs) songAccent else artistAccent
+                            when (target) {
+                                WrappedPage.Intro -> IntroPage(data, tint)
+                                WrappedPage.Minutes -> MinutesPage(data, tint)
+                                WrappedPage.TopArtist -> TopArtistPage(data, data.topArtists.first(), tint)
+                                WrappedPage.TopArtists -> TopArtistsPage(data, data.topArtists, tint)
+                                WrappedPage.Countries -> CountriesPage(data, countries, tint)
+                                WrappedPage.TopSong -> TopSongPage(data, data.topSongs.first(), tint, previewPlaying)
+                                WrappedPage.TopSongs -> TopSongsPage(data, data.topSongs, tint)
+                                WrappedPage.Genres -> GenresPage(data, tint)
+                                WrappedPage.Habits -> HabitsPage(data, tint)
+                                WrappedPage.Streak -> StreakPage(data, tint)
+                                WrappedPage.Summary -> SummaryPage(data, tint)
+                            }
                         }
                     }
                 }
@@ -440,7 +505,7 @@ private fun WrappedContent(data: WrappedData, preview: WrappedSongPreview, onDis
 }
 
 @Composable
-private fun Aurora(palette: WrappedPalette, tint: Color?, rings: Boolean, modifier: Modifier = Modifier) {
+private fun Aurora(palette: WrappedPalette, modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "aurora")
     val phase by transition.animateFloat(
         initialValue = 0f,
@@ -448,7 +513,7 @@ private fun Aurora(palette: WrappedPalette, tint: Color?, rings: Boolean, modifi
         animationSpec = infiniteRepeatable(tween(16000, easing = LinearEasing), RepeatMode.Restart),
         label = "auroraPhase",
     )
-    val colors = remember(palette, tint) { if (tint != null) palette.blobs + tint else palette.blobs }
+    val colors = palette.blobs
     Canvas(modifier.background(palette.base)) {
         val w = size.width
         val h = size.height
@@ -469,18 +534,6 @@ private fun Aurora(palette: WrappedPalette, tint: Color?, rings: Boolean, modifi
                 center = center,
             )
         }
-        if (rings) {
-            val ringCenter = Offset(w / 2f, h * 1.02f)
-            for (k in 0 until 5) {
-                val radius = w * (0.24f + 0.17f * k) + w * 0.015f * sin(phase * 2f + k)
-                drawCircle(
-                    color = colors[k % colors.size].copy(alpha = (0.6f - k * 0.08f).coerceAtLeast(0.15f)),
-                    radius = radius,
-                    center = ringCenter,
-                    style = Stroke(width = w * 0.022f),
-                )
-            }
-        }
         drawRect(
             Brush.verticalGradient(
                 0f to Color.Transparent,
@@ -499,15 +552,19 @@ private fun Stage(
     data: WrappedData,
     palette: WrappedPalette,
     tint: Color?,
-    rings: Boolean = false,
     aurora: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val mixed = mixedPalette(
+        palette,
+        PaletteOrder.indexOf(paletteName(palette)),
+        LocalCoverColors.current.ifEmpty { listOfNotNull(tint) },
+    )
     Box(Modifier.fillMaxSize()) {
         if (aurora) {
-            Aurora(palette, tint, rings, Modifier.fillMaxSize())
+            Aurora(mixed, Modifier.fillMaxSize())
         } else {
-            Box(Modifier.fillMaxSize().background(palette.base))
+            Box(Modifier.fillMaxSize().background(mixed.base))
         }
         content()
         Row(
@@ -553,7 +610,7 @@ private fun Stage(
 }
 
 @Composable
-private fun photoRequest(url: String): ImageRequest {
+internal fun photoRequest(url: String): ImageRequest {
     val context = LocalContext.current
     return remember(url) {
         ImageRequest.Builder(context)
@@ -565,7 +622,7 @@ private fun photoRequest(url: String): ImageRequest {
 }
 
 @Composable
-private fun Reveal(delayMillis: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun Reveal(delayMillis: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(delayMillis.toLong())
@@ -585,7 +642,7 @@ private fun Reveal(delayMillis: Int, modifier: Modifier = Modifier, content: @Co
 }
 
 @Composable
-private fun rememberCountUp(target: Int, durationMillis: Int = 1500, startDelay: Long = 300L): Int {
+internal fun rememberCountUp(target: Int, durationMillis: Int = 1500, startDelay: Long = 300L): Int {
     val animation = remember { Animatable(0f) }
     LaunchedEffect(target) {
         delay(startDelay)
@@ -595,7 +652,7 @@ private fun rememberCountUp(target: Int, durationMillis: Int = 1500, startDelay:
 }
 
 @Composable
-private fun SmallCaps(
+internal fun SmallCaps(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = Color.White.copy(alpha = 0.74f),
@@ -610,7 +667,7 @@ private fun SmallCaps(
 }
 
 @Composable
-private fun Pill(text: String, background: Color, modifier: Modifier = Modifier, contentColor: Color = Color.Black) {
+internal fun Pill(text: String, background: Color, modifier: Modifier = Modifier, contentColor: Color = Color.Black) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(50))
@@ -626,7 +683,7 @@ private fun Pill(text: String, background: Color, modifier: Modifier = Modifier,
 }
 
 @Composable
-private fun FitText(
+internal fun FitText(
     text: String,
     maxSize: TextUnit,
     modifier: Modifier = Modifier,
@@ -655,7 +712,7 @@ private fun FitText(
     }
 }
 
-private fun formatCount(value: Int): String = NumberFormat.getIntegerInstance(SpanishLocale).format(value)
+internal fun formatCount(value: Int): String = NumberFormat.getIntegerInstance(SpanishLocale).format(value)
 
 private fun formatListening(seconds: Int): String {
     val hours = seconds / 3600
@@ -688,7 +745,7 @@ private fun StatBlock(value: String, label: String, soft: Color) {
 
 @Composable
 private fun IntroPage(data: WrappedData, tint: Color) {
-    Stage(data, IntroPalette, tint, rings = true) {
+    Stage(data, IntroPalette, tint) {
         Column(
             modifier = Modifier.pagePadding(),
             verticalArrangement = Arrangement.Center,
@@ -1289,7 +1346,7 @@ private fun GenreBar(genre: WrappedGenre, highlighted: Boolean, accent: Color) {
 private fun GenresPage(data: WrappedData, tint: Color) {
     val genres = data.topGenres.orEmpty()
     val top = genres.firstOrNull()
-    Stage(data, GenresPalette, tint, rings = true) {
+    Stage(data, GenresPalette, tint) {
         Column(
             modifier = Modifier.pagePadding(),
             verticalArrangement = Arrangement.SpaceBetween,
@@ -1328,7 +1385,7 @@ private fun GenresPage(data: WrappedData, tint: Color) {
 @Composable
 private fun SummaryPage(data: WrappedData, tint: Color) {
     val artist = data.topArtists.firstOrNull()
-    Stage(data, SummaryPalette, tint, rings = false) {
+    Stage(data, SummaryPalette, tint) {
         Column(
             modifier = Modifier.pagePadding(),
             verticalArrangement = Arrangement.SpaceBetween,
@@ -1398,7 +1455,103 @@ private fun SummaryPage(data: WrappedData, tint: Color) {
     }
 }
 
-private fun saveWrappedImage(context: Context, bitmap: Bitmap, name: String): Boolean = runCatching {
+@Composable
+private fun rememberArtworkAccentFrom(url: String?): State<Color?> {
+    val context = LocalContext.current
+    return produceState<Color?>(initialValue = null, url) {
+        value = null
+        if (url == null) return@produceState
+        value = withContext(Dispatchers.IO) {
+            val request = ImageRequest.Builder(context)
+                .data(url.artworkAtSize(128))
+                .size(128)
+                .allowHardware(false)
+                .build()
+            val result = SingletonImageLoader.get(context).execute(request)
+            (result as? SuccessResult)?.image
+                ?.toBitmap(width = 96, height = 96, config = Bitmap.Config.ARGB_8888)
+                ?.let { extractMostFrequentColor(it, Color(0xFF4A2F5C)) }
+        }
+    }
+}
+
+private fun flagFor(code: String): String =
+    code.uppercase(Locale.ROOT).map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
+
+private fun countryName(code: String): String =
+    Locale("", code).getDisplayCountry(SpanishLocale).ifBlank { code }
+
+@Composable
+private fun CountriesPage(data: WrappedData, countries: WrappedCountries?, tint: Color) {
+    val rows = countries?.rows.orEmpty()
+    val loading = countries != null && countries.checked < countries.total
+    Stage(data, CountriesPalette, tint) {
+        Column(
+            modifier = Modifier.pagePadding(),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Pill("Tus artistas por país", Lime)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = when {
+                    loading -> "Buscando… ${countries?.checked ?: 0} de ${countries?.total ?: 0}"
+                    rows.isEmpty() -> "No se encontró el país de tus artistas"
+                    rows.size == 1 -> "Escuchaste artistas de 1 país"
+                    else -> "Escuchaste artistas de ${rows.size} países"
+                },
+                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                color = Color.White.copy(alpha = 0.8f),
+            )
+            Spacer(Modifier.height(18.dp))
+            rows.take(6).forEachIndexed { i, row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "${i + 1}",
+                        style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Black),
+                        color = Lime,
+                        modifier = Modifier.width(26.dp),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "${countryName(row.code)} ${flagFor(row.code)}",
+                            style = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Black),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = row.artists.take(3).joinToString(" · "),
+                            style = TextStyle(fontSize = 12.sp),
+                            color = CountriesPalette.soft,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (row.artists.size == 1) "1 artista" else "${row.artists.size} artistas",
+                        style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                    )
+                }
+            }
+            val unknown = countries?.unknown ?: 0
+            if (unknown > 0) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "Sin país: $unknown",
+                    style = TextStyle(fontSize = 12.sp),
+                    color = Color.White.copy(alpha = 0.6f),
+                )
+            }
+        }
+    }
+}
+
+internal fun saveWrappedImage(context: Context, bitmap: Bitmap, name: String): Boolean = runCatching {
     val resolver = context.contentResolver
     val values = ContentValues().apply {
         put(MediaStore.Images.Media.DISPLAY_NAME, "$name.png")
@@ -1418,7 +1571,7 @@ private fun saveWrappedImage(context: Context, bitmap: Bitmap, name: String): Bo
     written
 }.getOrDefault(false)
 
-private fun shareWrappedImage(context: Context, bitmap: Bitmap, text: String) {
+internal fun shareWrappedImage(context: Context, bitmap: Bitmap, text: String) {
     runCatching {
         val folder = File(context.cacheDir, "shared").apply { mkdirs() }
         val file = File(folder, "wrapped_${System.currentTimeMillis()}.png")
@@ -1439,6 +1592,7 @@ fun WrappedMonthPickerDialog(
     months: List<String>,
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
+    onPickYear: () -> Unit = {},
 ) {
     val current = remember { java.time.YearMonth.now().let { "%04d-%02d".format(it.year, it.monthValue) } }
     AlertDialog(
@@ -1462,5 +1616,6 @@ fun WrappedMonthPickerDialog(
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } },
+        dismissButton = { TextButton(onClick = onPickYear) { Text("Wrapped del año") } },
     )
 }

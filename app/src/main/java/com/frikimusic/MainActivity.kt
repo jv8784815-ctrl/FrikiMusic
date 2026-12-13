@@ -387,10 +387,15 @@ private fun MainScreenContent() {
         wrappedViewModel.checkAutoTrigger()
     }
 
+    val yearState by wrappedViewModel.year.collectAsStateWithLifecycle()
+    yearState?.let { year ->
+        com.frikimusic.ui.screens.YearWrappedScreen(year, wrappedViewModel.preview, wrappedViewModel::dismissYear)
+    }
     wrappedState?.let { wrapped ->
         com.frikimusic.ui.screens.WrappedScreen(
             data = wrapped,
             preview = wrappedViewModel.preview,
+            countries = wrappedViewModel.countries.collectAsStateWithLifecycle().value,
             onDismiss = wrappedViewModel::dismiss,
         )
     }

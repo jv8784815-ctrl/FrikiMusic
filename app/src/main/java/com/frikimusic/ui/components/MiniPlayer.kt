@@ -1,16 +1,13 @@
 package com.frikimusic.ui.components
 
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import android.os.Build
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -36,20 +33,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.frikimusic.data.model.artworkAtSize
@@ -67,10 +58,7 @@ import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
  
 
@@ -368,66 +356,29 @@ fun MiniPlayer(
 
             Spacer(modifier = Modifier.width(2.dp))
 
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(ScallopedShape)
-                    .background(MaterialTheme.colorScheme.primary)
-                    .clickable(enabled = !isLoading, onClick = onPlayPause),
-                contentAlignment = Alignment.Center
-            ) {
-
-                AnimatedContent(
-                    targetState = isLoading,
-                    modifier = Modifier.matchParentSize(),
-                    contentAlignment = Alignment.Center,
-                    transitionSpec = {
-                        (scaleIn(initialScale = 0.55f, animationSpec = tween(220)) + fadeIn(tween(180))) togetherWith
-                            (scaleOut(targetScale = 0.55f, animationSpec = tween(180)) + fadeOut(tween(140)))
-                    },
-                    label = "miniPlayerPlayButton"
-                ) { loading ->
-                    if (loading) {
-                        CircularWavyProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlaying) "Pausar" else "Reproducir",
-                            modifier = Modifier.size(17.dp),
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
+            val cookie = MaterialShapes.Cookie7Sided.toShape()
+            if (isLoading) {
+                // Sin recorte: recortar una cookie que gira deformaba los bordes.
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    CargaCookie(MaterialTheme.colorScheme.primary, Modifier.size(34.dp))
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(cookie)
+                        .background(MaterialTheme.colorScheme.primary)
+                        .clickable(onClick = onPlayPause),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                        modifier = Modifier.size(19.dp),
+                        tint = MaterialTheme.colorScheme.onPrimary
+                    )
                 }
             }
         }
-    }
-}
-
-private object ScallopedShape : Shape {
-
-    private const val LOBES = 12
-    private const val AMPLITUDE = 0.13f
-
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val path = Path()
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val maxRadius = min(cx, cy)
-
-        val baseRadius = maxRadius / (1f + AMPLITUDE)
-
-        val steps = LOBES * 24
-        for (i in 0..steps) {
-            val theta = (i.toFloat() / steps) * (2f * Math.PI.toFloat())
-            val r = baseRadius * (1f + AMPLITUDE * cos(LOBES * theta))
-            val x = cx + r * cos(theta)
-            val y = cy + r * sin(theta)
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        path.close()
-        return Outline.Generic(path)
     }
 }

@@ -1,5 +1,6 @@
 package com.frikimusic.ui.screens
 
+import com.frikimusic.ui.components.RecargaDeFormas
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -56,7 +57,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -238,9 +238,9 @@ fun TestHomeScreen(
     val pageBackdrop = com.frikimusic.ui.theme.artworkAwareBackdrop()
 
     Box(modifier = modifier.fillMaxSize().background(pageBackdrop)) {
-        PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = viewModel::refresh,
+        RecargaDeFormas(
+            recargando = isRefreshing,
+            onRecargar = viewModel::refresh,
             modifier = Modifier.fillMaxSize(),
         ) {
             LazyColumn(

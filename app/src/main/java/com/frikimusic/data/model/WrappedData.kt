@@ -44,3 +44,15 @@ data class WrappedData(
     val artistPool: List<WrappedArtist>? = null,
     val topGenres: List<WrappedGenre>? = null,
 )
+
+data class WrappedCountry(
+    val code: String,
+    val artists: List<String>,
+)
+
+data class WrappedCountries(
+    val rows: List<WrappedCountry>,
+    val checked: Int,
+    val total: Int,
+    val unknown: Int,
+)

@@ -20,6 +20,7 @@ import javax.inject.Singleton
 @Singleton
 class PlayHistoryRepository @Inject constructor(
     @ApplicationContext context: Context,
+    private val ledger: YearLedgerRepository,
 ) {
     private val preferences = context.getSharedPreferences("play_history", Context.MODE_PRIVATE)
     private val gson = Gson()
@@ -30,6 +31,7 @@ class PlayHistoryRepository @Inject constructor(
     private val pendingWrites = Channel<List<PlayEvent>>(Channel.CONFLATED)
 
     init {
+        ledger.backfill(_events.value)
         persistenceScope.launch {
             for (events in pendingWrites) {
                 preferences.edit().putString(KEY_EVENTS, gson.toJson(events)).apply()
@@ -55,6 +57,7 @@ class PlayHistoryRepository @Inject constructor(
          
          
         pendingWrites.trySend(updatedEvents)
+        ledger.add(event)
     }
 
     private fun load(): List<PlayEvent> = runCatching {
