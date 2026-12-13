@@ -62,6 +62,7 @@ private enum class YearPage(val base: Long, val a: Long, val b: Long) {
     Artists(0xFF071A1C, 0xFF2FE0D0, 0xFFD7FF4A),
     Genres(0xFF190A0A, 0xFFFF5A3D, 0xFF7A4DFF),
     Status(0xFF17051A, 0xFFFF4FD8, 0xFF5B3DFF),
+    Age(0xFF06141F, 0xFF4FE0FF, 0xFFFFD84F),
     Summary(0xFF0B0B10, 0xFFD7FF4A, 0xFFFF4FA3),
 }
 
@@ -79,6 +80,7 @@ fun YearWrappedScreen(data: YearData, preview: WrappedSongPreview, onDismiss: ()
                     YearPage.Journey, YearPage.Receipt -> data.topSongs.isNotEmpty()
                     YearPage.Card, YearPage.Artists -> data.topArtists.isNotEmpty()
                     YearPage.Genres -> data.genres.isNotEmpty()
+                    YearPage.Age -> data.age != null
                     else -> true
                 }
             }
@@ -384,6 +386,16 @@ private fun YearCard(page: YearPage, d: YearData) {
                     Reveal(900) { FitText(title, 72.sp, Modifier.fillMaxWidth(), lines = 2, color = accent) }
                     Spacer(Modifier.height(16.dp))
                     Reveal(1400) { T(why, 18.sp) }
+                }
+                YearPage.Age -> d.age?.let { a ->
+                    val (line, why) = ageText(a)
+                    T("Por tus canciones, tienes…", 20.sp)
+                    Spacer(Modifier.height(16.dp))
+                    Reveal(900) { FitText("${a.age} años", 72.sp, Modifier.fillMaxWidth(), lines = 1, color = accent) }
+                    Spacer(Modifier.height(16.dp))
+                    Reveal(1400) { T(line, 22.sp, weight = FontWeight.Black) }
+                    Spacer(Modifier.height(8.dp))
+                    Reveal(1900) { T(why, 16.sp) }
                 }
                 YearPage.Summary -> {
                     d.topArtists.firstOrNull()?.let { Art(it.thumb, Modifier.fillMaxWidth(0.5f).aspectRatio(1f).align(Alignment.CenterHorizontally)) }

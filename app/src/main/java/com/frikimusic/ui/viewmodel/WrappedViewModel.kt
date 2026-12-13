@@ -9,6 +9,7 @@ import android.content.Context
 import com.frikimusic.data.model.*
 import com.frikimusic.data.repository.ArtistGenreRepository
 import com.frikimusic.data.repository.ArtistPhotoRepository
+import com.frikimusic.data.repository.SongYearRepository
 import com.frikimusic.data.repository.YearLedgerRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 @HiltViewModel
@@ -33,6 +35,7 @@ class WrappedViewModel @Inject constructor(
     private val ledger: YearLedgerRepository,
     private val genres: ArtistGenreRepository,
     private val photos: ArtistPhotoRepository,
+    private val songYears: SongYearRepository,
     @ApplicationContext context: Context,
 ) : ViewModel() {
 
@@ -76,7 +79,11 @@ class WrappedViewModel @Inject constructor(
         val sum = totals.values.sum().coerceAtLeast(1L)
         val top = totals.entries.sortedByDescending { it.value }.take(4)
             .map { WrappedGenre(it.key, it.value, (it.value * 100 / sum).toInt()) }
-        return data.copy(topArtists = artists, genres = top)
+        val years = withTimeoutOrNull(6_000) {
+            runCatching { songYears.yearsFor(data.ageSongs) }.getOrDefault(emptyMap())
+        } ?: emptyMap()
+        val age = guessAge(data.ageSongs, years, data.year)
+        return data.copy(topArtists = artists, genres = top, age = age)
     }
 
     /** Solo para el botón de prueba cuando aún no hay historial. */
