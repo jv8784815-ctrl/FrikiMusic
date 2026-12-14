@@ -127,8 +127,6 @@ class AppearanceSettings private constructor(context: Context) {
     var playerDesign by mutableStateOf(loadPlayerDesign())
         private set
 
-    // Usuarios nuevos: portada completa. Quien ya usaba la app sin elegir diseño sigue con el clásico.
-    // El resultado se guarda para que no cambie después. Un diseño eliminado (iPod) pasa a portada completa.
     private fun loadPlayerDesign(): PlayerDesign {
         val stored = preferences.getString(KEY_PLAYER_DESIGN, null)
         stored?.let { runCatching { PlayerDesign.valueOf(it) }.getOrNull() }?.let { return it }

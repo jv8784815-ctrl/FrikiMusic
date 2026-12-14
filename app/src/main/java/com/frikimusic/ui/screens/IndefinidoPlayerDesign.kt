@@ -84,28 +84,12 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 
-/**
- * Reproductor "Indefinido": póster de cómic rojo y negro con astillas, trama de puntos,
- * paneles inclinados con borde blanco y sombra roja. Todo se dibuja con Canvas (sin imágenes),
- * incluidos los iconos, que tienen un trazo propio y angular.
- *
- * Coordenadas internas: lienzo de 720 x 1600 que se escala de forma uniforme a la pantalla.
- *
- *  - Estrella superior izquierda -> volver.
- *  - Portada                     -> la canción actual.
- *  - Barra                       -> arrastrar / tocar para buscar.
- */
-
 private val IndRed = Color(0xFFE8101F)
 private val IndBlack = Color(0xFF060606)
 private val IndWhite = Color(0xFFFFFFFF)
 
 private const val CANVAS_W = 720f
 private const val CANVAS_H = 1600f
-
-// ----------------------------------------------------------------------
-//  Formas poligonales (fracciones 0..1 del rectángulo que las contiene)
-// ----------------------------------------------------------------------
 
 private val PtsHeader = listOf(
     Offset(0.02f, 0.24f), Offset(0.97f, 0f), Offset(1f, 0.58f),
@@ -151,7 +135,6 @@ private class PolyShape(private val pts: List<Offset>) : Shape {
         Outline.Generic(polyPath(pts, size.width, size.height))
 }
 
-/** Capa de un panel: cuánto se encoge hacia dentro (px) y de qué color se pinta. */
 private class PanelLayer(val inset: Float, val color: Color)
 
 private fun DrawScope.drawPanel(
@@ -171,7 +154,6 @@ private fun DrawScope.drawPanel(
     }
 }
 
-/** Panel inclinado: sombra roja, borde blanco, fondo negro y un fino filete rojo por dentro. */
 @Composable
 private fun ShardPanel(
     pts: List<Offset>,
@@ -197,10 +179,6 @@ private fun ShardPanel(
     )
 }
 
-// ----------------------------------------------------------------------
-//  Interacción
-// ----------------------------------------------------------------------
-
 @Composable
 private fun Modifier.pressable(label: String, enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }
@@ -220,10 +198,6 @@ private fun Modifier.pressable(label: String, enabled: Boolean = true, onClick: 
             onClick = onClick,
         )
 }
-
-// ----------------------------------------------------------------------
-//  Iconos propios: angulares, con cortes diagonales y un toque rojo
-// ----------------------------------------------------------------------
 
 private enum class IndGlyph { PREV, NEXT, PLAY, PAUSE, SHARE, HEART, MORE, QUEUE, LYRICS, SHUFFLE, REPEAT, REPEAT_ONE }
 
@@ -255,7 +229,6 @@ private fun DrawScope.diamond(c: Color, cx: Float, cy: Float, r: Float) =
     fillPoly(c, cx, cy - r, cx + r, cy, cx, cy + r, cx - r, cy)
 
 private fun DrawScope.drawGlyph(glyph: IndGlyph, tint: Color, accent: Color, filled: Boolean) {
-    // Los iconos de transporte llevan una sombra roja desplazada.
     val transport = glyph == IndGlyph.PREV || glyph == IndGlyph.NEXT ||
         glyph == IndGlyph.PLAY || glyph == IndGlyph.PAUSE
     if (transport) {
@@ -346,10 +319,6 @@ private fun IndGlyphIcon(
         scale(k, k, pivot = Offset.Zero) { drawGlyph(glyph, tint, accent, filled) }
     }
 }
-
-// ----------------------------------------------------------------------
-//  Estrella, fondo y barra de progreso
-// ----------------------------------------------------------------------
 
 private fun starPath(cx: Float, cy: Float, r: Float, innerRatio: Float = 0.45f): Path {
     val p = Path()
@@ -452,11 +421,6 @@ private fun IndSlider(
     }
 }
 
-// ----------------------------------------------------------------------
-//  Botones
-// ----------------------------------------------------------------------
-
-/** Botón hexagonal irregular (compartir / me gusta / más). */
 @Composable
 private fun HexBadge(
     glyph: IndGlyph,
@@ -483,7 +447,6 @@ private fun HexBadge(
 
 private fun Modifier.matchParentSizeCompat(): Modifier = this.fillMaxSize()
 
-/** Botón redondo (aleatorio / repetir). Se rellena de rojo cuando está activo. */
 @Composable
 private fun RoundBadge(
     glyph: IndGlyph,
@@ -541,7 +504,6 @@ private fun PlayButton(
                 drawCircle(IndBlack, r - 9f * u)
                 drawCircle(IndRed, r - 18f * u, style = Stroke(width = 7f * u))
                 drawCircle(IndBlack, r - 25f * u)
-                // marcas en forma de rombo alrededor del aro
                 for (k in 0 until 4) {
                     val a = (k * 90.0 + 45.0) * PI / 180.0
                     val cx = center.x + ((r - 14.5f * u) * cos(a)).toFloat()
@@ -577,10 +539,6 @@ private fun formatMs(ms: Long): String {
     val total = (ms / 1000L).coerceAtLeast(0L)
     return "%02d:%02d".format(total / 60L, total % 60L)
 }
-
-// ----------------------------------------------------------------------
-//  Pantalla
-// ----------------------------------------------------------------------
 
 @Composable
 internal fun IndefinidoPlayerDesign(
@@ -618,7 +576,6 @@ internal fun IndefinidoPlayerDesign(
             .build()
     }
 
-    // ---- Estado de búsqueda (igual que el resto de diseños) ----
     var scrubFraction by remember { mutableStateOf<Float?>(null) }
     var pendingSeekMs by remember { mutableStateOf<Long?>(null) }
 
@@ -656,7 +613,6 @@ internal fun IndefinidoPlayerDesign(
 
             fun sp(v: Float) = with(density) { (v * u).toSp() }
 
-            // ---------------- Estrella superior (volver) ----------------
             IndStar(
                 Modifier
                     .at(4f, 14f, 190f, 190f)
@@ -664,7 +620,6 @@ internal fun IndefinidoPlayerDesign(
                     .pressable("Volver", onClick = onBack),
             )
 
-            // ---------------- Cabecera ----------------
             ShardPanel(PtsHeader, u, Modifier.at(196f, 26f, 306f, 92f).graphicsLayer { rotationZ = -1.5f }) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
@@ -686,8 +641,6 @@ internal fun IndefinidoPlayerDesign(
                 onClick = onOptionsClick,
             )
 
-            // ---------------- Portada ----------------
-            // Marcos de atrás
             Box(
                 Modifier
                     .at(36f, 200f, 560f, 556f)
@@ -710,7 +663,6 @@ internal fun IndefinidoPlayerDesign(
                         )
                     },
             )
-            // Marco principal con la portada
             Box(
                 Modifier
                     .at(70f, 176f, 576f, 576f)
@@ -742,14 +694,12 @@ internal fun IndefinidoPlayerDesign(
                 }
             }
 
-            // Estrella intermedia (sobre la esquina de la portada)
             IndStar(
                 Modifier
                     .at(-22f, 662f, 176f, 176f)
                     .graphicsLayer { rotationZ = 10f },
             )
 
-            // ---------------- Título / artista ----------------
             ShardPanel(PtsTitle, u, Modifier.at(30f, 774f, 396f, 156f).graphicsLayer { rotationZ = -3f }) {
                 Column(
                     Modifier
@@ -787,7 +737,6 @@ internal fun IndefinidoPlayerDesign(
             )
             HexBadge(IndGlyph.MORE, u, -2f, "Más opciones", Modifier.at(646f, 826f, 70f, 94f), d(44f), onClick = onOptionsClick)
 
-            // ---------------- Barra de progreso ----------------
             IndSlider(
                 fraction = fraction,
                 enabled = duration > 0L,
@@ -828,7 +777,6 @@ internal fun IndefinidoPlayerDesign(
                 )
             }
 
-            // ---------------- Controles ----------------
             ShardPanel(
                 PtsPrev, u,
                 Modifier
@@ -856,7 +804,6 @@ internal fun IndefinidoPlayerDesign(
                 onClick = onPlayPause,
             )
 
-            // ---------------- Cola / Letras ----------------
             ShardPanel(
                 PtsCola, u,
                 Modifier
@@ -892,7 +839,6 @@ internal fun IndefinidoPlayerDesign(
                 }
             }
 
-            // ---------------- Aleatorio / Repetir ----------------
             RoundBadge(
                 glyph = IndGlyph.SHUFFLE,
                 active = isShuffled,
@@ -916,7 +862,6 @@ internal fun IndefinidoPlayerDesign(
                 onClick = onToggleRepeat,
             )
 
-            // ---------------- Estrella inferior ----------------
             IndStar(
                 Modifier
                     .at(-62f, 1372f, 216f, 216f)

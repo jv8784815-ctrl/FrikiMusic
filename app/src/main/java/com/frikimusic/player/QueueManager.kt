@@ -32,7 +32,6 @@ class QueueManager @Inject constructor(
 
     val likedSongs: StateFlow<Set<String>> = localLibrary.likedSongIds
 
-    // Por defecto la lista se repite al terminar (antes se detenía). Lo que el usuario elija se recuerda.
     private val _repeatMode = MutableStateFlow(
         prefs.getString(KEY_REPEAT_MODE, null)
             ?.let { saved -> runCatching { RepeatMode.valueOf(saved) }.getOrNull() }
@@ -136,10 +135,6 @@ class QueueManager @Inject constructor(
         prefs.edit().putString(KEY_REPEAT_MODE, _repeatMode.value.name).apply()
     }
 
-    /**
-     * "Repetir lista" con una sola canción no tiene sentido (sería repetir esa canción sin fin):
-     * en ese caso se comporta como apagado. Para repetir una canción existe "Repetir una".
-     */
     private fun effectiveRepeat(): RepeatMode =
         if (_repeatMode.value == RepeatMode.ALL && _queue.value.size <= 1) RepeatMode.OFF else _repeatMode.value
 

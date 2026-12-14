@@ -95,8 +95,6 @@ private val LiveGreen = Color(0xFF3DDC84)
 
 private fun Color.onColor(): Color = if (luminance() > 0.5f) Color.Black else Color.White
 
-// ───────────────────────────── Pantalla principal ─────────────────────────────
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FrikiSocialScreen(
@@ -350,8 +348,6 @@ private fun SocialTabBar(
     }
 }
 
-// ───────────────────────────── Acceso (crear cuenta / entrar) ─────────────────────────────
-
 @Composable
 private fun FrikiSocialAccessGate(
     state: FrikiSocialUiState,
@@ -476,8 +472,6 @@ private fun GateFeature(icon: ImageVector, text: String, accentColor: Color) {
     }
 }
 
-// ───────────────────────────── Pestaña Actividad (mi perfil) ─────────────────────────────
-
 @Composable
 private fun ActivityTab(
     state: FrikiSocialUiState,
@@ -573,8 +567,6 @@ private fun SectionHeader(
         trailing?.invoke()
     }
 }
-
-// ───────────────────────────── Cabecera de perfil (foto en el centro) ─────────────────────────────
 
 @Composable
 private fun ProfileHero(
@@ -696,8 +688,6 @@ private fun ProfileTitleBadge(title: String, compact: Boolean = false) {
     }
 }
 
-// ───────────────────────────── Canciones del perfil ─────────────────────────────
-
 @Composable
 private fun TopTracksSection(
     title: String,
@@ -815,8 +805,6 @@ private fun EmptyHint(text: String, inset: Dp = 16.dp) {
         )
     }
 }
-
-// ───────────────────────────── Editar perfil ─────────────────────────────
 
 @Composable
 private fun ProfileEditDialog(
@@ -1016,8 +1004,6 @@ private fun com.frikimusic.data.model.Song.toSocialProfileTrack() = SocialProfil
     durationMs = durationSeconds.coerceAtLeast(0).toLong() * 1000L,
 )
 
-// ───────────────────────────── Perfil de otra persona ─────────────────────────────
-
 @Composable
 private fun SocialProfileDetailView(
     profile: FrikiSocialProfile,
@@ -1115,8 +1101,6 @@ private fun OwnerTitleDialog(name: String, assigning: Boolean, onConfirm: () -> 
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }
-
-// ───────────────────────────── Amigos ─────────────────────────────
 
 @Composable
 private fun FriendsTab(
@@ -1363,8 +1347,6 @@ private fun SearchPersonRow(person: SocialPerson, viewModel: FrikiSocialViewMode
     }
 }
 
-// ───────────────────────────── Chats ─────────────────────────────
-
 @Composable
 private fun ChatsTab(state: FrikiSocialUiState, viewModel: FrikiSocialViewModel, accentColor: Color) {
     LazyColumn(
@@ -1547,8 +1529,6 @@ private fun DirectChatView(
         }
     }
 }
-
-// ───────────────────────────── Playlists colaborativas ─────────────────────────────
 
 private fun roleLabel(role: String): String = when (role) {
     "owner" -> "Tuya"
@@ -1865,8 +1845,6 @@ private fun AddLocalTracksDialog(
     )
 }
 
-// ───────────────────────────── Actividad de amistades ─────────────────────────────
-
 @Composable
 private fun FriendActivityCard(friend: SocialPerson, accentColor: Color, showOwner: Boolean = true) {
     Surface(
@@ -1934,8 +1912,6 @@ private fun EqualizerBars(color: Color, modifier: Modifier = Modifier) {
         }
     }
 }
-
-// ───────────────────────────── Piezas compartidas ─────────────────────────────
 
 @Composable
 private fun ProfileAvatar(
@@ -2036,8 +2012,6 @@ private fun formatTotalDuration(durationMs: Long): String {
     val minutes = (durationMs / 60_000L).coerceAtLeast(0L)
     return if (minutes >= 60) "${minutes / 60} h ${minutes % 60} min" else "$minutes min"
 }
-
-// ───────────────────────────── Ajustes de Friki Auth ─────────────────────────────
 
 @Composable
 private fun SecurePasswordField(value: String, onValueChange: (String) -> Unit, label: String) {

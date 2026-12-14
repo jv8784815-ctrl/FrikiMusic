@@ -1,5 +1,3 @@
--- Personal profile details and public avatar storage for Friki Auth.
-
 alter table public.friki_auth_handles
     add column if not exists account_title text not null default 'user';
 

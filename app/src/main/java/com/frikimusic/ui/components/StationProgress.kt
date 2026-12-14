@@ -46,7 +46,6 @@ fun StationProgressBar(
     }
 }
 
-/** Insignia roja "ESTACIÓN" con el símbolo de señal, igual que en YouTube. */
 @Composable
 fun StationLiveLabel(
     modifier: Modifier = Modifier,

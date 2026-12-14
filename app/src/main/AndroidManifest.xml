@@ -37,7 +37,6 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:theme="@style/Theme.Frikimusic.Starting">
-            <!-- Enlaces de playlists compartidas: https://TU-DOMINIO/p/CODIGO -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

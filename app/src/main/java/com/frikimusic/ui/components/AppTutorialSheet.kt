@@ -166,7 +166,6 @@ fun AppTutorialSheet(onFinish: () -> Unit) {
                 .padding(horizontal = 22.dp)
                 .padding(bottom = 18.dp),
         ) {
-            // Cabecera: "GUÍA RÁPIDA  01 / 04" + Saltar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -252,7 +251,6 @@ private fun TourPageContent(page: Int, pagerState: PagerState) {
                 .fillMaxWidth()
                 .height(250.dp)
                 .graphicsLayer {
-                    // parallax suave al deslizar entre páginas
                     val off = (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
                     translationX = off * size.width * 0.18f
                     alpha = (1f - abs(off) * 0.6f).coerceIn(0f, 1f)
@@ -307,7 +305,6 @@ private fun TourPageContent(page: Int, pagerState: PagerState) {
     }
 }
 
-/** Marco común de las ilustraciones: degradado, cuadrícula de puntos y orbes que flotan. */
 @Composable
 private fun TourPanel(accent: Color, content: @Composable BoxScope.() -> Unit) {
     val shape = RoundedCornerShape(28.dp)
@@ -353,10 +350,6 @@ private fun TourPanel(accent: Color, content: @Composable BoxScope.() -> Unit) {
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// 1) Toca y suena
-// ---------------------------------------------------------------------------------------
-
 @Composable
 private fun TapIllustration(active: Boolean) {
     val finger = remember { Animatable(0f) }
@@ -385,7 +378,6 @@ private fun TapIllustration(active: Boolean) {
             TourSongRow("Noche en vinilo", "FrikiMusic", Premium.Accent, Premium.Indigo, false)
             Box {
                 TourSongRow("Luces de neón", "Aurora", Premium.Cyan, Premium.Indigo, playing)
-                // onda del toque
                 Box(
                     Modifier
                         .align(Alignment.CenterEnd)
@@ -400,7 +392,6 @@ private fun TapIllustration(active: Boolean) {
                         .clip(CircleShape)
                         .background(Premium.Accent),
                 )
-                // dedo
                 Box(
                     Modifier
                         .align(Alignment.CenterEnd)
@@ -517,10 +508,6 @@ private fun TourMiniPlayer(progress: () -> Float) {
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// 2) Gestos del reproductor
-// ---------------------------------------------------------------------------------------
-
 @Composable
 private fun GestureIllustration(active: Boolean, accent: Color) {
     var step by remember { mutableIntStateOf(0) }
@@ -575,7 +562,6 @@ private fun GestureIllustration(active: Boolean, accent: Color) {
         GestureArrow(Icons.Filled.KeyboardArrowUp, step == 2, accent, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
         GestureArrow(Icons.Filled.KeyboardArrowDown, step == 4, accent, Modifier.align(Alignment.BottomCenter).padding(bottom = 46.dp))
 
-        // Letra que aparece al deslizar hacia arriba
         StableVisibility(
             visible = step == 2,
             enter = fadeIn(tween(350)) + slideInVertically(tween(350)) { it / 2 },
@@ -589,7 +575,6 @@ private fun GestureIllustration(active: Boolean, accent: Color) {
             }
         }
 
-        // Carátula
         Box(
             modifier = Modifier
                 .align(Alignment.Center)
@@ -607,7 +592,6 @@ private fun GestureIllustration(active: Boolean, accent: Color) {
             PremiumVinylDisc(Modifier.size(82.dp), spinSeconds = 10)
         }
 
-        // Dedo
         Box(
             modifier = Modifier
                 .align(Alignment.Center)
@@ -619,7 +603,6 @@ private fun GestureIllustration(active: Boolean, accent: Color) {
                 .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape),
         )
 
-        // Etiqueta del gesto actual
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
@@ -672,10 +655,6 @@ private fun GestureArrow(
             },
     )
 }
-
-// ---------------------------------------------------------------------------------------
-// 3) Búsqueda
-// ---------------------------------------------------------------------------------------
 
 @Composable
 private fun SearchIllustration(active: Boolean, accent: Color) {
@@ -810,10 +789,6 @@ private fun SearchIllustration(active: Boolean, accent: Color) {
         }
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// 4) Conectar cuentas
-// ---------------------------------------------------------------------------------------
 
 @Composable
 private fun ConnectIllustration(active: Boolean) {

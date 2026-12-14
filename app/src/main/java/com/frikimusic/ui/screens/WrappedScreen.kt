@@ -1595,12 +1595,16 @@ fun WrappedMonthPickerDialog(
     onPickYear: () -> Unit = {},
 ) {
     val current = remember { java.time.YearMonth.now().let { "%04d-%02d".format(it.year, it.monthValue) } }
+    val yearAvailable = remember { java.time.LocalDate.now().monthValue == 12 }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Resumen mensual") },
+        title = { Text("Resumen del mes") },
         text = {
             if (months.isEmpty()) {
-                Text("Todavía no hay suficientes reproducciones para armar tu resumen.")
+                Text(
+                    if (yearAvailable) "No hay resúmenes mensuales disponibles. Tu Wrapped del año sí está listo."
+                    else "Todavía no hay suficientes reproducciones para armar tu resumen.",
+                )
             } else {
                 Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                     months.forEach { key ->
@@ -1616,6 +1620,8 @@ fun WrappedMonthPickerDialog(
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } },
-        dismissButton = { TextButton(onClick = onPickYear) { Text("Wrapped del año") } },
+        dismissButton = if (yearAvailable) {
+            { TextButton(onClick = onPickYear) { Text("Wrapped del año") } }
+        } else null,
     )
 }

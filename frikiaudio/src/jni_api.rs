@@ -1,8 +1,3 @@
-//! Puente JNI hacia `com.frikimusic.player.rust.RustAudioNative`.
-//!
-//! Ninguna función lanza excepciones ni deja escapar un pánico: los errores se devuelven como
-//! códigos (0 / negativo / false) y el lado Kotlin decide si cae al reproductor estándar.
-
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Mutex, Once};
 
@@ -55,8 +50,6 @@ fn new_string(env: &mut JNIEnv, s: &str) -> jstring {
     env.new_string(s).map(|j| j.into_raw()).unwrap_or(std::ptr::null_mut())
 }
 
-// ───────────────────────────── versión ─────────────────────────────
-
 #[no_mangle]
 pub extern "system" fn Java_com_frikimusic_player_rust_RustAudioNative_nativeVersion(
     mut env: JNIEnv,
@@ -64,8 +57,6 @@ pub extern "system" fn Java_com_frikimusic_player_rust_RustAudioNative_nativeVer
 ) -> jstring {
     new_string(&mut env, concat!("frikiaudio ", env!("CARGO_PKG_VERSION")))
 }
-
-// ─────────────────────────── decodificador ─────────────────────────
 
 #[no_mangle]
 pub extern "system" fn Java_com_frikimusic_player_rust_RustAudioNative_decoderCreate(
@@ -105,7 +96,6 @@ pub extern "system" fn Java_com_frikimusic_player_rust_RustAudioNative_decoderCr
     })
 }
 
-/// Decodifica un paquete. Devuelve los bytes de salida disponibles (f32) o un valor negativo si falla.
 #[no_mangle]
 pub extern "system" fn Java_com_frikimusic_player_rust_RustAudioNative_decoderDecode(
     env: JNIEnv,
@@ -133,7 +123,6 @@ pub extern "system" fn Java_com_frikimusic_player_rust_RustAudioNative_decoderDe
     })
 }
 
-/// Copia al buffer directo `output` lo decodificado por la última llamada a `decoderDecode`.
 #[no_mangle]
 pub extern "system" fn Java_com_frikimusic_player_rust_RustAudioNative_decoderRead(
     env: JNIEnv,
@@ -212,8 +201,6 @@ pub extern "system" fn Java_com_frikimusic_player_rust_RustAudioNative_decoderCl
     }
 }
 
-// ───────────────────────────── salida ──────────────────────────────
-
 #[no_mangle]
 pub extern "system" fn Java_com_frikimusic_player_rust_RustAudioNative_engineCreate(
     _env: JNIEnv,
@@ -273,8 +260,6 @@ pub extern "system" fn Java_com_frikimusic_player_rust_RustAudioNative_engineLas
     new_string(&mut env, &msg)
 }
 
-/// Encola PCM. `encoding`: 2 = PCM 16 bits, 4 = PCM float. Devuelve los bytes consumidos
-/// (todos o ninguno) o un valor negativo si hay un error.
 #[no_mangle]
 pub extern "system" fn Java_com_frikimusic_player_rust_RustAudioNative_engineWrite(
     env: JNIEnv,

@@ -6,3 +6,10 @@ local.properties
 *.apk
 *.jks
 *.keystore
+
+supabase/.temp/
+.env
+.env.*
+*.p12
+*.pem
+target/

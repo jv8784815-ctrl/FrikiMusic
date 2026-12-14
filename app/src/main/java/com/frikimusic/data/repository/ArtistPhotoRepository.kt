@@ -46,7 +46,6 @@ class ArtistPhotoRepository @Inject constructor(
         .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
-    // Persist local file URIs only. Older app versions stored temporary remote URLs here.
     private val cache = loadCache()
     private val _photos = MutableStateFlow(cache.toMap())
     val photos: StateFlow<Map<String, String>> = _photos.asStateFlow()

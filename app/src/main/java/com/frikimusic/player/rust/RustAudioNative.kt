@@ -2,13 +2,8 @@ package com.frikimusic.player.rust
 
 import java.nio.ByteBuffer
 
-/**
- * Puente JNI con la librería nativa `libfrikiaudio.so` (motor de audio de alta calidad en Rust).
- * Si la librería no está en el APK, [isAvailable] es false y la app usa el reproductor estándar.
- */
 object RustAudioNative {
 
-    /** Motivo por el que no se pudo cargar la librería nativa (null si cargó bien). */
     @JvmField
     @Volatile
     var loadError: String? = null
@@ -26,7 +21,6 @@ object RustAudioNative {
 
     @JvmStatic external fun nativeVersion(): String
 
-    // Decodificador
     @JvmStatic external fun decoderCreate(mime: String, sampleRate: Int, channels: Int, initData: Array<ByteArray>): Long
     @JvmStatic external fun decoderDecode(handle: Long, input: ByteBuffer, size: Int): Int
     @JvmStatic external fun decoderRead(handle: Long, output: ByteBuffer, capacity: Int): Int
@@ -36,7 +30,6 @@ object RustAudioNative {
     @JvmStatic external fun decoderName(handle: Long): String
     @JvmStatic external fun decoderClose(handle: Long)
 
-    // Salida
     @JvmStatic external fun engineCreate(usage: Int, contentType: Int): Long
     @JvmStatic external fun engineConfigure(handle: Long, sampleRate: Int, channels: Int, trimStart: Int, trimEnd: Int): Boolean
     @JvmStatic external fun engineLastError(handle: Long): String

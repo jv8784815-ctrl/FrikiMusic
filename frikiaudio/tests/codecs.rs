@@ -1,5 +1,3 @@
-//! Decodifica archivos reales (generados con ffmpeg) con los decodificadores del motor y mide la calidad.
-
 use std::fs::File;
 use std::path::PathBuf;
 use std::process::Command;
@@ -27,7 +25,6 @@ fn make_file(name: &str, args: &[&str]) -> PathBuf {
     path
 }
 
-/// Devuelve (muestras intercaladas, frecuencia, canales) tras pasar todos los paquetes por `Decoder`.
 fn decode_with_engine(path: &PathBuf, mime: &str, flac_like_exo: bool) -> (Vec<f32>, u32, usize) {
     let file = File::open(path).unwrap();
     let mss = MediaSourceStream::new(Box::new(file), Default::default());
@@ -44,7 +41,6 @@ fn decode_with_engine(path: &PathBuf, mime: &str, flac_like_exo: bool) -> (Vec<f
     let mut init: Vec<Vec<u8>> = Vec::new();
     if let Some(extra) = &params.extra_data {
         if flac_like_exo {
-            // ExoPlayer entrega "fLaC" + cabecera de bloque + STREAMINFO.
             let mut v = b"fLaC".to_vec();
             v.extend_from_slice(&[0x00, 0x00, 0x00, 0x22]);
             v.extend_from_slice(extra);
@@ -66,8 +62,6 @@ fn decode_with_engine(path: &PathBuf, mime: &str, flac_like_exo: bool) -> (Vec<f
     (out, dec.sample_rate, dec.channels)
 }
 
-/// SNR (dB) y amplitud de un seno de `hz` ajustado por mínimos cuadrados al canal izquierdo,
-/// sobre el tramo [from, to) en frames.
 fn tone_snr(samples: &[f32], channels: usize, rate: u32, hz: f64, from: usize, to: usize) -> (f64, f64) {
     let (mut sc, mut ss, mut cc, mut ee) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
     for n in from..to {
@@ -104,7 +98,6 @@ fn check(name: &str, samples: &[f32], rate: u32, ch: usize, min_snr: f64) {
 fn flac_is_lossless_quality() {
     let p = make_file("t.flac", &["-c:a", "flac", "-sample_fmt", "s16"]);
     let (s, r, c) = decode_with_engine(&p, "audio/flac", true);
-    // La fuente de 16 bits tiene un suelo de ~77 dB para un tono a -21 dBFS: 75 dB es decodificación sin pérdida.
     check("flac", &s, r, c, 70.0);
 }
 
@@ -127,7 +120,6 @@ fn opus_decodes_and_applies_preskip() {
     let p = make_file("t.opus", &["-c:a", "libopus", "-b:a", "160k", "-ar", "48000"]);
     let (s, r, c) = decode_with_engine(&p, "audio/opus", false);
     assert_eq!(r, 48_000);
-    // El ogg->opus de Symphonia pasa OpusHead como extra_data.
     check("opus", &s, r, c, 30.0);
 }
 
@@ -135,11 +127,9 @@ fn opus_decodes_and_applies_preskip() {
 fn unsupported_codecs_are_rejected_so_android_decodes_them() {
     assert!(Decoder::new("audio/vorbis", 44100, 2, &[]).is_err());
     assert!(Decoder::new("audio/ac3", 48000, 6, &[]).is_err());
-    // HE-AAC (tipo de objeto 5) lo sigue decodificando Android.
     assert!(Decoder::new("audio/mp4a-latm", 44100, 2, &[vec![0x2B, 0x92, 0x08, 0x00]]).is_err());
 }
 
-/// Referencia: ffmpeg decodifica el mismo archivo a f32 estéreo.
 fn ffmpeg_reference(path: &PathBuf, rate: u32) -> Vec<f32> {
     let out = Command::new("ffmpeg")
         .args(["-v", "error", "-i"])
@@ -151,7 +141,6 @@ fn ffmpeg_reference(path: &PathBuf, rate: u32) -> Vec<f32> {
     out.stdout.chunks_exact(4).map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect()
 }
 
-/// Diferencia eficaz (dB respecto al nivel de la señal) tras alinear con el mejor desfase.
 fn diff_db_best_lag(a: &[f32], b: &[f32], ch: usize) -> (f64, i64, f32) {
     let n = 40_000usize;
     let start = 20_000usize;

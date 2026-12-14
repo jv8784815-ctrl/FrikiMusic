@@ -24,20 +24,6 @@ data class LosslessDownloadSource(
     val bitDepth: Int,
 )
 
-/**
- * Resolves a matching lossless FLAC through superflac.com's public web flow.
- * The site exposes no supported public API (it is a Laravel + HTMX server-rendered
- * app), so this integration follows its current internal endpoints and may need
- * adjustment if they change.
- *
- * Protocol:
- *  1. GET  /                      → session cookies + CSRF token (_token).
- *  2. GET  /search?query=..&source=all&type=track (HX-Request header) → HTML results,
- *     each one a <form class="result-item"> with music_url, provider badge and quality options.
- *  3. POST /downloads?inline=1    → creates a job; the response HTML references /downloads/{jobId}.
- *  4. GET  /downloads/{jobId}?inline=1 (polled every ~2.5 s) → once ready it contains a signed
- *     href="/downloads/{jobId}/file?expires=..&token=..&signature=.." pointing to the audio.
- */
 @Singleton
 class FlacDownloaderService @Inject constructor() {
     private val siteCookieJar = FlacSiteCookieJar()
@@ -76,7 +62,6 @@ class FlacDownloaderService @Inject constructor() {
         throw lastFailure ?: IllegalStateException("No se pudo obtener una versión FLAC")
     }
 
-    /** Loads the site first (and keeps its cookies) so the CSRF token can be read. */
     private fun establishWebsiteSession() {
         if (csrfToken != null && System.currentTimeMillis() - sessionAtMillis < SESSION_TTL_MS) return
 
@@ -88,7 +73,6 @@ class FlacDownloaderService @Inject constructor() {
             return
         }
 
-        // The token sometimes only shows up inside the search result forms.
         val warmupHtml = getHtml(
             "$SITE_BASE/search".toHttpUrl().newBuilder()
                 .addQueryParameter("query", "a")
@@ -170,7 +154,7 @@ class FlacDownloaderService @Inject constructor() {
     private fun parseResultForm(formHtml: String): SuperflacResult? {
         val musicUrl = hiddenInput(formHtml, "music_url") ?: return null
         val kind = hiddenInput(formHtml, "resource_kind").orEmpty().ifBlank { "track" }
-        if (!kind.equals("track", ignoreCase = true)) return null // albums/playlists are paused on the site
+        if (!kind.equals("track", ignoreCase = true)) return null
 
         val qualities = QUALITY_OPTION_REGEX.findAll(formHtml)
             .map { it.groupValues[1] }
@@ -321,7 +305,6 @@ private class LosslessSourceHttpException(
     endpoint: String,
 ) : IllegalStateException("La fuente lossless respondió $statusCode en $endpoint")
 
-/** Keeps cookies set by the website while the session, search, and polling calls run. */
 private class FlacSiteCookieJar : CookieJar {
     private val lock = Any()
     private val cookies = mutableListOf<Cookie>()

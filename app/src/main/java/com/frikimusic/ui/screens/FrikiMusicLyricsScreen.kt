@@ -139,7 +139,6 @@ fun FrikiMusicLyricsScreen(
 
     BackHandler(onBack = onBack)
 
-    // Tras unos segundos sin tocar la pantalla se esconden los controles y quedan solo las letras.
     val isDraggingSlider = sliderPosition != null
     LaunchedEffect(interactionTick, isDraggingSlider, showMoreMenu, showOffsetEditor) {
         controlsVisible = true
@@ -150,7 +149,6 @@ fun FrikiMusicLyricsScreen(
     val seekWithOffset = rememberUpdatedState(lyricsOffsetMs)
 
     val onLineClick: (LyricsLine) -> Unit = { line ->
-        // El primer toque con los controles ocultos solo los vuelve a mostrar.
         if (!wasHiddenOnLastTouch) {
             onSeek((line.timeMs - seekWithOffset.value).coerceAtLeast(0L))
         }
@@ -365,8 +363,6 @@ private fun FrikiMusicLyricsBackground(
     accentColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    // Degradado vertical: arriba el color de la carátula, luminoso y saturado; abajo casi negro
-    // pero con el mismo matiz (en vez de negro plano).
     val backgroundBrush = remember(accentColor) {
         Brush.verticalGradient(
             colorStops = arrayOf(
@@ -712,7 +708,6 @@ private fun formatOffset(ms: Long): String {
     return "%s%.2f s".format(java.util.Locale.US, sign, kotlin.math.abs(ms) / 1000.0)
 }
 
-/** Barra para adelantar (+) o atrasar (−) la letra, con pulsación larga para repetir. */
 @Composable
 private fun LyricsOffsetEditor(
     offsetMs: Long,

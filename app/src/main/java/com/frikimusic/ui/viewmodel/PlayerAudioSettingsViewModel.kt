@@ -21,7 +21,6 @@ class PlayerAudioSettingsViewModel @Inject constructor(
     val streamEngine = settings.streamEngine
     val playerEngine = settings.playerEngine
 
-    /** false si la librería nativa del motor Rust no viene en esta compilación. */
     val highQualityAvailable: Boolean = RustAudioNative.isAvailable
     val highQualityError: String? = RustAudioNative.loadError
     val skipSilenceEnabled = settings.skipSilenceEnabled

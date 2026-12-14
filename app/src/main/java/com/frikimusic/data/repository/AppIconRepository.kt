@@ -213,7 +213,6 @@ class AppIconRepository @Inject constructor(
 
     fun currentIcon(): AppIcon = _currentIcon.value
 
-    /** Una sola vez: deja el icono de Navidad seleccionado a todos, aunque tuvieran otro elegido. */
     fun applyDefaultOnce() {
         if (preferences.getBoolean(KEY_DEFAULT_APPLIED, false)) return
         selectIcon(AppIcon.NAVIDAD)
@@ -239,7 +238,6 @@ class AppIconRepository @Inject constructor(
 
     private companion object {
         const val KEY_SELECTED_ICON = "selected_icon"
-        // Cambia el sufijo (v2, v3…) si algún día quieres volver a forzar el icono predeterminado.
         const val KEY_DEFAULT_APPLIED = "navidad_default_v1"
     }
 }

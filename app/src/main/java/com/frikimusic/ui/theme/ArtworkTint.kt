@@ -24,13 +24,8 @@ import kotlinx.coroutines.withContext
 
 val DeepBackdropFallback = Color(0xFF16151B)
 
-/** true cuando MainScreen está teñiendo los fondos oscuros con el color de la carátula. */
 val LocalArtworkTintActive = androidx.compose.runtime.staticCompositionLocalOf { false }
 
-/**
- * Fondo de las pantallas "editoriales" (Home, Ajustes): negro puro en oscuro, salvo que el tinte
- * de la carátula esté activo; entonces es el fondo teñido del tema.
- */
 @Composable
 fun artworkAwareBackdrop(): Color {
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
@@ -117,7 +112,6 @@ fun rememberArtworkTint(
     return state
 }
 
-/** Mismo tono que [this] pero con la luminosidad y saturación máxima indicadas (para fondos). */
 fun Color.toneFor(lightness: Float, maxSaturation: Float = 0.6f, minSaturation: Float = 0f): Color {
     val hsl = FloatArray(3)
     ColorUtils.colorToHSL(this.toArgb(), hsl)
@@ -126,10 +120,6 @@ fun Color.toneFor(lightness: Float, maxSaturation: Float = 0.6f, minSaturation: 
     return Color(ColorUtils.HSLToColor(hsl))
 }
 
-/**
- * Esquema oscuro con los negros (fondo, superficies y contenedores) teñidos con el color
- * dominante de la carátula, para que Inicio, Ajustes, etc. no sean negro puro.
- */
 fun androidx.compose.material3.ColorScheme.tintedWithArtwork(accent: Color): androidx.compose.material3.ColorScheme {
     fun tone(l: Float) = accent.toneFor(l, maxSaturation = 0.55f)
     return copy(

@@ -23,8 +23,6 @@ object TtmlLyricsParser {
         val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
         val document = factory.newDocumentBuilder().parse(xml.byteInputStream())
         val elements = document.getElementsByTagName("*")
-        // Si el archivo ya marca los espacios entre palabras (como lrc.red o Apple Music, que
-        // trocean por sílabas: "en" + "tien" + "des"), nunca inventamos separadores nosotros.
         val documentMarksWordBreaks = documentMarksWordBreaks(elements)
         buildList {
             for (index in 0 until elements.length) {
@@ -67,8 +65,6 @@ object TtmlLyricsParser {
             when (val child = children.item(index)) {
                 is org.w3c.dom.Text -> {
                     text.append(child.data)
-                    // Keep whitespace-only DOM nodes too: they are the separators between
-                    // adjacent TTML word spans and must survive the karaoke rendering path.
                     if (child.data.isNotEmpty()) pendingWhitespace.append(child.data)
                 }
                 is Element -> {
@@ -111,11 +107,6 @@ object TtmlLyricsParser {
         }
     }
 
-    /**
-     * True si en algún párrafo hay dos o más spans y entre ellos existe un espacio explícito
-     * (nodo de texto con espacios o espacio al borde del span). En ese caso los spans que van
-     * pegados son sílabas de una misma palabra.
-     */
     private fun documentMarksWordBreaks(elements: org.w3c.dom.NodeList): Boolean {
         for (index in 0 until elements.length) {
             val paragraph = elements.item(index) as? Element ?: continue

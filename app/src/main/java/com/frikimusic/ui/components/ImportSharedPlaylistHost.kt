@@ -18,7 +18,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.frikimusic.ui.viewmodel.ShareImportState
 import com.frikimusic.ui.viewmodel.ShareImportViewModel
 
-/** Diálogo para importar una playlist cuando se abre un enlace compartido. Va una sola vez, arriba de la app. */
 @Composable
 fun ImportSharedPlaylistHost(viewModel: ShareImportViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()

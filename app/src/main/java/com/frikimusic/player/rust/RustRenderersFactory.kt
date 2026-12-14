@@ -9,14 +9,9 @@ import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 
-/**
- * Fábrica de renderizadores del modo "Alta calidad": el audio sale por [RustAudioSink] y los formatos
- * que el motor Rust sabe decodificar pasan por [RustAudioRenderer] antes que por MediaCodec.
- */
 @UnstableApi
 class RustRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
 
-    /** Salida creada para el reproductor que usa esta fábrica (null hasta que se construye). */
     @Volatile
     var sink: RustAudioSink? = null
         private set

@@ -148,7 +148,6 @@ class ArtistViewModel @Inject constructor(
         _relatedArtists.value = emptyList()
         _header.value = null
 
-        // Estaciones / directos del artista (independiente de la carga principal y de su caché).
         _liveStations.value = emptyList()
         liveJob?.cancel()
         liveJob = viewModelScope.launch {
@@ -197,9 +196,6 @@ class ArtistViewModel @Inject constructor(
     }
 
     private suspend fun loadArtistInParallel(name: String, spotifyAuthed: Boolean) = coroutineScope {
-        // Nada espera a nada: cada fuente publica su resultado en cuanto llega.
-        // (Antes la pantalla esperaba a Spotify —que resolvía las canciones una por una— y a
-        // las dos primeras búsquedas antes de mostrar un solo resultado.)
         var spotifySongsApplied = false
         var spotifyAlbumsApplied = false
 
@@ -224,8 +220,6 @@ class ArtistViewModel @Inject constructor(
         val albumsJob = async { safely(emptyList<Album>()) { repository.searchArtistAlbums(name) } }
         val bioJob = async { safely<ArtistBiography?>(null) { wikipediaRepository.artistBiography(name) } }
         val relatedJob = async { safely(emptyList<RelatedArtist>()) { repository.getRelatedArtists(name) } }
-        // Los datos (oyentes/suscriptores) salen rápido; la verificación llega por separado
-        // y se mezcla sin importar cuál termine primero.
         var verifiedFound = false
         val headerJob = async {
             val h = safely<ArtistHeader?>(null) { repository.getArtistHeader(name) }
@@ -260,8 +254,6 @@ class ArtistViewModel @Inject constructor(
             }
         }
 
-        // Publica en cuanto termina cada búsqueda (todas corren en paralelo y comparten hilo,
-        // así que `collected` se modifica de forma secuencial).
         val songJobs = listOf(mainSearch, pageSongs, ftSearch, featSearch).map { job ->
             launch {
                 collected = collected + job.await()
@@ -289,8 +281,6 @@ class ArtistViewModel @Inject constructor(
             publishSongs(collected)
         }
 
-        // La carga se da por terminada (se quita el esqueleto) en cuanto hay canciones;
-        // lo demás (álbumes, relacionados, bio, Spotify) sigue entrando por detrás.
         _isLoading.value = false
 
         spotifyJob?.join()
@@ -324,7 +314,6 @@ class ArtistViewModel @Inject constructor(
         val artist = spotifyRepository.findArtist(name).getOrNull()
             ?.minByOrNull { kotlin.math.abs(it.name.length - name.length) } ?: return@coroutineScope
 
-        // Canciones y álbumes de Spotify en paralelo.
         val albumsDeferred = async {
             safely(emptyList<Album>()) {
                 spotifyRepository.findAlbums(name).getOrNull().orEmpty()
@@ -345,7 +334,6 @@ class ArtistViewModel @Inject constructor(
         }
 
         val topTracks = spotifyRepository.spotifyArtistTopTracks(artist.id).getOrNull()?.tracks.orEmpty()
-        // mapTracks resuelve hasta 5 pistas a la vez (antes era una por una).
         val mappedTop = spotifyRepository.mapTracks(topTracks)
         if (mappedTop.isNotEmpty()) onSongs(mappedTop.distinctBy { it.id })
 

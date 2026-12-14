@@ -11,10 +11,6 @@ import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DecoderAudioRenderer
 
-/**
- * Renderizador de audio que decodifica en Rust (Opus, AAC-LC, MP3 y FLAC).
- * Cualquier otro formato lo rechaza y lo decodifica el renderizador estándar de Android.
- */
 @UnstableApi
 class RustAudioRenderer(
     eventHandler: Handler?,
@@ -63,7 +59,6 @@ class RustAudioRenderer(
     override fun getOutputFormat(decoder: RustAudioDecoder): Format =
         Util.getPcmFormat(C.ENCODING_PCM_FLOAT, decoder.channelCount, decoder.sampleRate)
 
-    /** AudioSpecificConfig con tipo de objeto 2 (AAC-LC). HE-AAC y similares los decodifica Android. */
     private fun isAacLc(asc: ByteArray): Boolean {
         if (asc.isEmpty()) return false
         val objectType = (asc[0].toInt() and 0xFF) shr 3

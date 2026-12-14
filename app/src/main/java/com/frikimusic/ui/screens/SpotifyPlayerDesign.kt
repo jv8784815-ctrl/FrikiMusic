@@ -90,10 +90,6 @@ import kotlinx.coroutines.delay
 
 private val SpotifyGreen = Color(0xFF1ED760)
 
-// ======================================================================
-//  Iconos vectoriales propios (24x24) con el trazo del reproductor de Spotify
-// ======================================================================
-
 private fun spotifyVector(name: String, build: ImageVector.Builder.() -> Unit): ImageVector =
     ImageVector.Builder(
         name = name,
@@ -127,13 +123,11 @@ private val IconKebab = spotifyVector("kebab") {
     filled("M12 17.4a1.7 1.7 0 1 1 0 3.4a1.7 1.7 0 0 1 0-3.4z")
 }
 
-/** Círculo con "+" (guardar en tu biblioteca). */
 private val IconAddCircle = spotifyVector("addCircle") {
     stroked("M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18z", 1.9f)
     stroked("M12 7.6v8.8M7.6 12h8.8", 1.9f)
 }
 
-/** Círculo verde relleno (la marca se dibuja aparte en negro). */
 private val IconCheckDisc = spotifyVector("checkDisc") {
     filled("M12 2.5a9.5 9.5 0 1 1 0 19a9.5 9.5 0 0 1 0-19z")
 }
@@ -163,14 +157,12 @@ private val IconPlay = spotifyVector("play") {
     filled("M8 5.4v13.2a.9.9 0 0 0 1.4.8l10.4-6.6a.9.9 0 0 0 0-1.5L9.4 4.6A.9.9 0 0 0 8 5.4z")
 }
 
-/** Temporizador de apagado (cronómetro). */
 private val IconTimer = spotifyVector("timer") {
     stroked("M12 5.2a8.2 8.2 0 1 1 0 16.4a8.2 8.2 0 0 1 0-16.4z")
     stroked("M9.6 2.4h4.8M12 2.4v2.8")
     stroked("M12 13.4V9")
 }
 
-/** Conectar a un dispositivo. */
 private val IconDevices = spotifyVector("devices") {
     stroked("M10.8 7.2h8.4a1.6 1.6 0 0 1 1.6 1.6v10.4a1.6 1.6 0 0 1-1.6 1.6h-8.4a1.6 1.6 0 0 1-1.6-1.6V8.8a1.6 1.6 0 0 1 1.6-1.6z", 1.8f)
     stroked("M15 13.4a2.6 2.6 0 1 1 0 5.2a2.6 2.6 0 0 1 0-5.2z", 1.8f)
@@ -190,17 +182,6 @@ private val IconQueue = spotifyVector("queue") {
     stroked("M3.5 12h17M3.5 17h17", 1.8f)
 }
 
-// ======================================================================
-//  Pantalla
-// ======================================================================
-
-/**
- * Reproductor estilo Spotify (versión actual): degradado con el color de la portada, portada
- * grande, línea de letra actual bajo la portada, botón ⊕, controles con temporizador, fila de
- * dispositivos / compartir / cola y, debajo, la tarjeta "Vista previa de la letra".
- *
- * Gestos extra: mantener pulsado el botón de aleatorio cambia el modo de repetición.
- */
 @Composable
 internal fun SpotifyPlayerDesign(
     song: Song,
@@ -242,7 +223,6 @@ internal fun SpotifyPlayerDesign(
     )
 
 
-    // ---- Paleta derivada del color de la portada (mismo tono, distinto brillo) ----
     val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(accent.toArgb(), it) }
     val hue = hsv[0]
     val sat = hsv[1]
@@ -252,7 +232,6 @@ internal fun SpotifyPlayerDesign(
     val cardBottom = Color.hsv(hue, (sat * 0.95f).coerceIn(0f, 0.85f), 0.50f)
     val lyricTint = Color.hsv(hue, (sat * 0.65f).coerceIn(0f, 0.62f), 0.95f)
 
-    // ---- Estado de seek ----
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     var pendingSeekMs by remember { mutableStateOf<Long?>(null) }
 
@@ -294,7 +273,6 @@ internal fun SpotifyPlayerDesign(
             .background(pageDark),
     ) {
         val artSide = maxWidth - 48.dp - 16.dp
-        // La tarjeta de letra asoma un poco por debajo, como en Spotify.
         val sectionHeight = maxOf(
             if (hasLyrics) maxHeight - 28.dp else maxHeight,
             artSide + 520.dp,
@@ -305,7 +283,6 @@ internal fun SpotifyPlayerDesign(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                // El degradado forma parte del contenido: se desplaza con él.
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(gradientTop, pageDark),
@@ -320,7 +297,6 @@ internal fun SpotifyPlayerDesign(
                     .height(sectionHeight)
                     .padding(horizontal = 24.dp),
             ) {
-                // ---------- Barra superior ----------
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -371,7 +347,6 @@ internal fun SpotifyPlayerDesign(
 
                 Spacer(Modifier.height(6.dp))
 
-                // ---------- Portada ----------
                 com.frikimusic.ui.components.DotSwapArtwork(
                     url = song.thumbnailUrl,
                     contentDescription = song.title,
@@ -384,7 +359,6 @@ internal fun SpotifyPlayerDesign(
                         .background(Color.White.copy(alpha = 0.08f)),
                 )
 
-                // ---------- Línea de letra actual bajo la portada ----------
                 if (hasLyrics) {
                     Spacer(Modifier.weight(1f))
                     Crossfade(
@@ -410,7 +384,6 @@ internal fun SpotifyPlayerDesign(
 
                 Spacer(Modifier.weight(1f))
 
-                // ---------- Título, artista y guardar ----------
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -448,7 +421,6 @@ internal fun SpotifyPlayerDesign(
 
                 Spacer(Modifier.height(10.dp))
 
-                // ---------- Barra de progreso ----------
                 SpotifySeekBar(
                     fraction = fraction,
                     onChange = { dragFraction = it },
@@ -484,7 +456,6 @@ internal fun SpotifyPlayerDesign(
 
                 Spacer(Modifier.weight(1f))
 
-                // ---------- Controles: aleatorio, anterior, play/pausa, siguiente, temporizador ----------
                 Row(
                     modifier = Modifier
                         .bleedHorizontal(10.dp)
@@ -492,7 +463,6 @@ internal fun SpotifyPlayerDesign(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Aleatorio (toque) / Repetir (mantener)
                     Box(
                         modifier = Modifier
                             .size(48.dp)
@@ -589,7 +559,6 @@ internal fun SpotifyPlayerDesign(
 
                 Spacer(Modifier.weight(1f))
 
-                // ---------- Fila inferior: dispositivos, compartir, cola ----------
                 Row(
                     modifier = Modifier
                         .bleedHorizontal(10.dp)
@@ -627,7 +596,6 @@ internal fun SpotifyPlayerDesign(
                 }
             }
 
-            // ---------- Tarjeta "Vista previa de la letra" ----------
             if (hasLyrics) {
                 SpotifyLyricsPreviewCard(
                     lyrics = lyrics,
@@ -638,7 +606,6 @@ internal fun SpotifyPlayerDesign(
                     onOpenLyrics = onLyricsClick,
                 )
             }
-            // ---------- Tarjeta "Acerca del artista" ----------
             if (artistAbout != null && (artistAbout.imageUrl != null || !artistAbout.biography.isNullOrBlank())) {
                 Spacer(Modifier.height(12.dp))
                 SpotifyArtistAboutCard(
@@ -656,7 +623,6 @@ internal fun SpotifyPlayerDesign(
     }
 }
 
-/** Deja que el contenido se extienda [amount] a cada lado para alinear iconos con el borde visual. */
 private fun Modifier.bleedHorizontal(amount: Dp): Modifier = layout { measurable, constraints ->
     val extra = (amount * 2).roundToPx()
     val width = if (constraints.hasBoundedWidth) constraints.maxWidth + extra else constraints.maxWidth
@@ -739,7 +705,6 @@ private fun SpotifyLyricsPreviewCard(
     LaunchedEffect(currentIndex, lyrics.size) {
         if (lyrics.isEmpty()) return@LaunchedEffect
         if (currentIndex in lyrics.indices) {
-            // La línea anterior queda arriba y la actual justo debajo.
             listState.animateScrollToItem((currentIndex - 1).coerceAtLeast(0))
         } else {
             listState.scrollToItem(0)
@@ -764,7 +729,6 @@ private fun SpotifyLyricsPreviewCard(
             modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp),
         )
 
-        // Zona de letra con desvanecido en el borde inferior.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -814,7 +778,6 @@ private fun SpotifyLyricsPreviewCard(
 
         Spacer(Modifier.height(12.dp))
 
-        // Botón "Mostrar la letra"
         Box(
             modifier = Modifier
                 .padding(start = 16.dp)
@@ -851,7 +814,6 @@ private fun SpotifyArtistAboutCard(
             .background(cardBase)
             .clickable(onClick = onArtistClick),
     ) {
-        // Foto con el título encima.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -866,7 +828,6 @@ private fun SpotifyArtistAboutCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            // Degradado para que el título se lea sobre cualquier foto.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -931,7 +892,6 @@ private fun SpotifyArtistAboutCard(
 
             Spacer(Modifier.height(14.dp))
 
-            // Botón "Ver artista" (contorno, como el botón Seguir de Spotify).
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))

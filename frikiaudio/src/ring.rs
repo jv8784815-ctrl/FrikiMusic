@@ -1,9 +1,3 @@
-//! Cola circular de muestras f32 entre un productor y un consumidor, sin bloqueos.
-//!
-//! El productor (hilo de ExoPlayer) llama a `push`, `len`, `free` y `discard_all`.
-//! El consumidor (callback de audio en tiempo real) llama a `pop`.
-//! Las muestras se guardan como bits en `AtomicU32`, así que no hace falta `unsafe`.
-
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
 pub struct Ring {
@@ -11,13 +5,12 @@ pub struct Ring {
     cap: usize,
     head: AtomicU64,
     tail: AtomicU64,
-    /// Posición hasta la que el productor ha pedido descartar. El consumidor la aplica al leer.
     flush_to: AtomicU64,
 }
 
 impl Ring {
     pub fn new(cap_samples: usize) -> Self {
-        let cap = cap_samples.max(2) & !1; // par: siempre se escriben pares estéreo
+        let cap = cap_samples.max(2) & !1;
         Ring {
             data: (0..cap).map(|_| AtomicU32::new(0)).collect(),
             cap,
@@ -31,7 +24,6 @@ impl Ring {
         self.cap
     }
 
-    /// Muestras pendientes de reproducir, vistas desde el productor.
     pub fn len(&self) -> usize {
         let tail = self.tail.load(Ordering::Acquire);
         let head = self.head.load(Ordering::Acquire).max(self.flush_to.load(Ordering::Acquire));
@@ -42,7 +34,6 @@ impl Ring {
         self.cap - self.len()
     }
 
-    /// Solo productor. Devuelve cuántas muestras ha escrito.
     pub fn push(&self, src: &[f32]) -> usize {
         let n = src.len().min(self.free());
         let tail = self.tail.load(Ordering::Relaxed);
@@ -54,13 +45,11 @@ impl Ring {
         n
     }
 
-    /// Solo productor: marca todo lo escrito hasta ahora como descartado.
     pub fn discard_all(&self) {
         let tail = self.tail.load(Ordering::Acquire);
         self.flush_to.store(tail, Ordering::Release);
     }
 
-    /// Solo consumidor. Devuelve cuántas muestras ha leído.
     pub fn pop(&self, dst: &mut [f32]) -> usize {
         let mut head = self.head.load(Ordering::Relaxed);
         let ft = self.flush_to.load(Ordering::Acquire);
@@ -78,7 +67,6 @@ impl Ring {
         n
     }
 
-    /// Solo consumidor: aplica un descarte pendiente aunque no vaya a leer nada.
     pub fn apply_flush(&self) {
         let ft = self.flush_to.load(Ordering::Acquire);
         if ft > self.head.load(Ordering::Relaxed) {

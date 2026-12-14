@@ -223,8 +223,6 @@ class SpotifyRepository @Inject constructor(
             val loaded = loadMyPlaylists()
             _playlists.value = loaded
             syncScope.launch { runCatching { importPlaylists(loaded) } }
-            // Las canciones que te gustan se publican por tandas para que la biblioteca
-            // vaya llenándose en vez de quedarse en 0 hasta que termine todo.
             var likedFailure: Throwable? = null
             runCatching {
                 val liked = mutableListOf<Song>()
@@ -237,7 +235,6 @@ class SpotifyRepository @Inject constructor(
                     likedOffset += page.items.size
                 }
             }.onFailure { likedFailure = it }
-            // El home se carga aunque fallen los me gusta.
             runCatching { _home.value = Spotify.home(sectionItemsLimit = 10).getOrThrow() }
             val failure = likedFailure
             if (failure != null) throw failure
@@ -264,7 +261,6 @@ class SpotifyRepository @Inject constructor(
 
     suspend fun mapTrack(track: SpotifyTrack): Song? = track.toSongOrResolve()
 
-    /** Resuelve varias pistas a la vez (máx. 5 búsquedas simultáneas) conservando el orden. */
     suspend fun mapTracks(tracks: List<SpotifyTrack>): List<Song> = coroutineScope {
         val gate = Semaphore(5)
         tracks

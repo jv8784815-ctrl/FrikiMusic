@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Datos de la tarjeta "Acerca del artista" del reproductor. */
 data class ArtistAbout(
     val name: String,
     val imageUrl: String?,
@@ -22,10 +21,6 @@ data class ArtistAbout(
     val sourceLabel: String?,
 )
 
-/**
- * Carga solo lo necesario para la tarjeta (foto + biografía), sin traer canciones ni álbumes
- * como hace ArtistViewModel.
- */
 @HiltViewModel
 class ArtistAboutViewModel @Inject constructor(
     private val wikipediaRepository: WikipediaRepository,
@@ -53,7 +48,6 @@ class ArtistAboutViewModel @Inject constructor(
             sourceLabel = null,
         )
 
-        // La foto puede llegar más tarde (se descarga en segundo plano).
         photoJob = viewModelScope.launch {
             artistPhotoRepository.ensurePhoto(name)
             val key = name.trim().lowercase()
@@ -78,7 +72,6 @@ class ArtistAboutViewModel @Inject constructor(
             _about.update { current ->
                 if (current != null && current.name == name) {
                     current.copy(
-                        // Si aún no hay foto propia, usa la de la biografía.
                         imageUrl = current.imageUrl ?: bio.imageUrl,
                         biography = bio.description.takeIf { it.isNotBlank() },
                         sourceLabel = bio.sourceLabel,
@@ -88,7 +81,6 @@ class ArtistAboutViewModel @Inject constructor(
         }
     }
 
-    /** "Artista A, Artista B" / "A & B" / "A feat. B" -> "Artista A". */
     private fun primaryArtist(raw: String): String =
         raw.split(SEPARATOR).firstOrNull { it.isNotBlank() }?.trim().orEmpty()
 

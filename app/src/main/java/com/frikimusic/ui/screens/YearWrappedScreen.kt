@@ -156,7 +156,6 @@ fun YearWrappedScreen(data: YearData, preview: WrappedSongPreview, onDismiss: ()
                             Toast.makeText(context, if (ok) "Imagen guardada" else "No se pudo guardar", Toast.LENGTH_SHORT).show()
                         }
                     },
-                    // En Android 9 o menor se usa Compartir (guardar pediría permiso).
                     enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
                     modifier = Modifier.weight(1f),
                 ) { Text("Descargar", color = Color.White) }
@@ -175,7 +174,6 @@ fun YearWrappedScreen(data: YearData, preview: WrappedSongPreview, onDismiss: ()
     }
 }
 
-/** Fondo de "curvas de nivel" que se deforman, con dos manchas de color. */
 @Composable
 private fun TopoBackground(page: YearPage) {
     val phase by rememberInfiniteTransition(label = "topo").animateFloat(

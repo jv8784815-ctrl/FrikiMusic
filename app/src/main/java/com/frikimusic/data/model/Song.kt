@@ -12,9 +12,7 @@ data class Song(
 
     val localUri: String? = null,
     val localLyricsPath: String? = null,
-    /** Transmisión en directo / estación 24-7 (se reproduce por HLS, sin duración). */
     val isLive: Boolean = false,
-    /** La canción tiene la etiqueta E (contenido explícito). */
     val isExplicit: Boolean = false,
 ) {
     val streamUrl: String

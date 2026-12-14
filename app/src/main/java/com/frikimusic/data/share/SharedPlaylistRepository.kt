@@ -19,7 +19,6 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Una canción dentro de una playlist compartida (mismas columnas que playlist_tracks de Supabase). */
 data class SharedTrack(
     @SerializedName("provider") val provider: String = "youtube",
     @SerializedName("provider_track_id") val provider_track_id: String = "",
@@ -37,7 +36,6 @@ data class SharedPlaylist(
     val ownerName: String?,
     val tracks: List<SharedTrack>,
 ) {
-    /** Solo las canciones de YouTube se pueden reproducir en la app. */
     fun toSongs(): List<Song> = tracks
         .filter { it.provider == "youtube" && it.provider_track_id.isNotBlank() }
         .map {
@@ -55,10 +53,6 @@ data class SharedPlaylist(
 
 data class ShareResult(val code: String, val url: String, val skipped: Int)
 
-/**
- * Compartir playlists por enlace usando las funciones RPC de Supabase (ver compartir-playlists.sql).
- * El enlace es una copia de la lista en el momento de compartir.
- */
 @Singleton
 class SharedPlaylistRepository @Inject constructor(
     @ApplicationContext context: Context,
@@ -76,7 +70,6 @@ class SharedPlaylistRepository @Inject constructor(
 
     private fun urlFor(code: String) = "https://${BuildConfig.SHARE_HOST}/p/$code"
 
-    /** Crea un enlace nuevo con el contenido actual de la playlist. */
     suspend fun create(playlist: LocalPlaylist): Result<ShareResult> = withContext(Dispatchers.IO) {
         runCatching {
             check(isConfigured) { "Compartir no está configurado en esta versión de la app" }
@@ -106,7 +99,6 @@ class SharedPlaylistRepository @Inject constructor(
         }
     }
 
-    /** Lee una playlist compartida. Devuelve null dentro del Result si el enlace no existe o fue desactivado. */
     suspend fun fetch(code: String): Result<SharedPlaylist?> = withContext(Dispatchers.IO) {
         runCatching {
             check(isConfigured) { "Compartir no está configurado en esta versión de la app" }
@@ -126,7 +118,6 @@ class SharedPlaylistRepository @Inject constructor(
 
     fun hasLinks(playlistId: String): Boolean = links(playlistId).isNotEmpty()
 
-    /** Desactiva todos los enlaces creados para esa playlist. Devuelve cuántos se desactivaron. */
     suspend fun revokeAll(playlistId: String): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
             val remaining = mutableListOf<Pair<String, String>>()
@@ -137,7 +128,6 @@ class SharedPlaylistRepository @Inject constructor(
                     addProperty("p_manage_key", key)
                 }
                 val ok = runCatching { rpc("revoke_shared_playlist", body)?.asBoolean }.getOrNull()
-                // true = desactivado ahora; false = ya estaba desactivado o no existe: en ambos casos se olvida.
                 if (ok != null) done++ else remaining += code to key
             }
             saveAll(playlistId, remaining)
@@ -146,16 +136,12 @@ class SharedPlaylistRepository @Inject constructor(
         }
     }
 
-    // -- Llamada a Supabase ---------------------------------------------------------------------
-
     private fun rpc(function: String, body: JsonObject): com.google.gson.JsonElement? {
         val builder = Request.Builder()
             .url("${BuildConfig.SUPABASE_URL}/rest/v1/rpc/$function")
             .header("apikey", BuildConfig.SUPABASE_ANON_KEY)
             .header("Content-Type", "application/json")
             .post(body.toString().toRequestBody("application/json".toMediaType()))
-        // Las claves nuevas (sb_publishable_...) no son JWT y van solo en "apikey";
-        // las antiguas (anon, eyJ...) también se mandan como Authorization.
         if (!BuildConfig.SUPABASE_ANON_KEY.startsWith("sb_")) {
             builder.header("Authorization", "Bearer ${BuildConfig.SUPABASE_ANON_KEY}")
         }
@@ -201,8 +187,6 @@ class SharedPlaylistRepository @Inject constructor(
             else -> "No se pudo conectar con el servidor ($status)."
         }
     }
-
-    // -- Enlaces guardados en el dispositivo (para poder desactivarlos luego) ---------------------
 
     private fun links(playlistId: String): List<Pair<String, String>> =
         prefs.getString("links_$playlistId", "").orEmpty()

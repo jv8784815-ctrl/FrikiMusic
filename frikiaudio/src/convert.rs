@@ -1,6 +1,3 @@
-//! Conversión de formatos de PCM que llegan de ExoPlayer y mezcla de canales a estéreo.
-
-/// PCM de 16 bits little-endian a f32 en [-1, 1).
 pub fn pcm16_to_f32(src: &[u8], dst: &mut Vec<f32>) {
     dst.reserve(src.len() / 2);
     for c in src.chunks_exact(2) {
@@ -8,7 +5,6 @@ pub fn pcm16_to_f32(src: &[u8], dst: &mut Vec<f32>) {
     }
 }
 
-/// PCM f32 little-endian a f32.
 pub fn pcm_f32_from_bytes(src: &[u8], dst: &mut Vec<f32>) {
     dst.reserve(src.len() / 4);
     for c in src.chunks_exact(4) {
@@ -16,7 +12,6 @@ pub fn pcm_f32_from_bytes(src: &[u8], dst: &mut Vec<f32>) {
     }
 }
 
-/// Convierte audio intercalado de `ch` canales a estéreo intercalado (añade al final de `dst`).
 pub fn to_stereo(src: &[f32], ch: usize, dst: &mut Vec<f32>) {
     match ch {
         0 => {}
@@ -32,7 +27,6 @@ pub fn to_stereo(src: &[f32], ch: usize, dst: &mut Vec<f32>) {
             const C: f32 = 0.707_106_8;
             dst.reserve(src.len() / ch * 2);
             for f in src.chunks_exact(ch) {
-                // Orden de Android: FL, FR, FC, LFE, BL, BR, (SL, SR)
                 let (l, r) = match ch {
                     3 => ((f[0] + C * f[2]) / (1.0 + C), (f[1] + C * f[2]) / (1.0 + C)),
                     4 => ((f[0] + C * f[2]) / (1.0 + C), (f[1] + C * f[3]) / (1.0 + C)),

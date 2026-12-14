@@ -154,11 +154,21 @@ class WrappedRepository @Inject constructor(
         )
     }
 
+    private fun closingDay(today: java.time.LocalDate): Int = minOf(30, today.lengthOfMonth())
+
     fun pendingPromptKey(): String? {
-        val previous = previousKey()
+        val today = java.time.LocalDate.now(zone)
+        if (today.monthValue == 12) return null
+        if (today.dayOfMonth < closingDay(today)) return null
+        val current = currentKey()
         val last = preferences.getString(KEY_LAST_PROMPT, null)
-        if (last != null && last >= previous) return null
-        return previous
+        if (last != null && last >= current) return null
+        return current
+    }
+
+    private fun isLastDayOf(year: Int, month: Int): Boolean {
+        val today = java.time.LocalDate.now(zone)
+        return today.year == year && today.monthValue == month && today.dayOfMonth >= closingDay(today)
     }
 
     fun markPrompted(key: String) {
@@ -273,7 +283,7 @@ class WrappedRepository @Inject constructor(
             topSongs = songs.take(TOP_COUNT),
             newArtists = newArtists,
             previousTotalSeconds = previousTotal,
-            inProgress = !completed,
+            inProgress = !completed && !isLastDayOf(year, month),
         )
     }
 

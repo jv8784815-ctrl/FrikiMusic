@@ -34,17 +34,11 @@ private val SpectrumGap = 5.dp
 private val SpectrumEnvelope = floatArrayOf(0.50f, 0.66f, 0.84f, 1.00f, 0.90f, 0.72f, 0.80f, 0.58f, 0.42f)
 private val SpectrumRate = intArrayOf(1, 2, 1, 3, 2, 1, 3, 2, 1)
 
-// Altura relativa (0..1) de cada columna. Con la música parada queda una silueta fija;
-// al sonar, cada columna respira a su propio ritmo. Los ritmos son enteros para que el bucle no dé saltos.
 private fun spectrumFraction(i: Int, phase: Float, amp: Float, lag: Float = 0f): Float {
     val wave = sin(2.0 * PI * ((phase - lag) * SpectrumRate[i] + i * 0.37)).toFloat()
     return SpectrumEnvelope[i] * (0.80f + 0.20f * amp * wave)
 }
 
-/**
- * Tercer diseño de la cabecera: la portada cortada en columnas, como un ecualizador.
- * Cada columna enseña el trozo de portada que le toca y sube y baja con la música.
- */
 @Composable
 fun SurcoSpectrum(
     width: Dp,
@@ -106,7 +100,6 @@ fun SurcoSpectrum(
                 )
             }
         }
-        // Marcas de pico flotando sobre cada columna, como en un analizador de espectro.
         Canvas(Modifier.fillMaxSize()) {
             val gap = SpectrumGap.toPx()
             val barW = (size.width - gap * (SpectrumBars - 1)) / SpectrumBars

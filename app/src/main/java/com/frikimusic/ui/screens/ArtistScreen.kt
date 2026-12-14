@@ -489,7 +489,6 @@ private fun LiveStationCard(station: Song, active: Boolean, onClick: () -> Unit)
     }
 }
 
-/** Entrada escalonada: aparece con fundido y subiendo desde abajo. */
 @Composable
 private fun Modifier.staggeredEntrance(
     entered: Boolean,
@@ -583,7 +582,6 @@ private fun ArtistHeroSection(
                 }
             }
 
-            // Degradado superior (legibilidad de los iconos) e inferior (fusión con el fondo)
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -605,7 +603,6 @@ private fun ArtistHeroSection(
                     .padding(horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Nombre + insignia de verificado
                 Row(
                     modifier = Modifier.staggeredEntrance(entered, delayMillis = 250),
                     verticalAlignment = Alignment.CenterVertically,
@@ -662,7 +659,6 @@ private fun ArtistHeroSection(
                         .staggeredEntrance(entered, delayMillis = 440),
                 )
 
-                // Botones: shuffle · Reproducir · radio
                 Row(
                     modifier = Modifier
                         .padding(top = 20.dp, bottom = 12.dp)
@@ -718,7 +714,6 @@ private fun ArtistHeroSection(
             }
         }
 
-        // Biografía
         biography?.let { text ->
             var expanded by remember(text) { mutableStateOf(false) }
             Column(
@@ -756,7 +751,6 @@ private fun ArtistHeroSection(
             }
         }
 
-        // Último lanzamiento
         latestAlbum?.let { album ->
             Surface(
                 onClick = { onAlbumClick(album) },

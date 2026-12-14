@@ -26,10 +26,6 @@ import com.frikimusic.R
 
 private val HorizonAmber = Color(0xFFFFA24D)
 
-/**
- * Final de Home: un planeta-disco visto desde la órbita. La imagen ya trae el negro puro abajo,
- * así que se funde con la página y deja sitio para el texto.
- */
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun SurcoRunout(

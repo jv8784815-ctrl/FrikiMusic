@@ -6,7 +6,6 @@ data class LyricsLine(
     val words: List<LyricsWord> = emptyList(),
     val isInstrumental: Boolean = false,
     val translatedText: String? = null,
-    /** True when the timestamp came from an LRC/TTML provider, not a plain-text fallback. */
     val isSynced: Boolean = false,
 )
 

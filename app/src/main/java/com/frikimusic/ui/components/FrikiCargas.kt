@@ -95,7 +95,6 @@ fun RecargaDeFormas(
     )
 }
 
-/** Carga del mini reproductor: la cookie de 7 lados girando y "respirando". */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CargaCookie(color: Color, modifier: Modifier = Modifier) {

@@ -23,16 +23,10 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 
-/**
- * Ambientación navideña de toda la app: escarcha arriba, copos de nieve dibujados a línea,
- * una guirnalda de luces que parpadea despacio y nieve cayendo en tres planos de profundidad.
- * No recibe toques: se pinta por encima del contenido y deja pasar todos los gestos.
- */
 @Composable
 fun ChristmasDecor(modifier: Modifier = Modifier) {
     val clock = remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
-        // ~30 fps: a la vista es igual de fluido y gasta bastante menos batería.
         var start = -1L
         var last = 0L
         while (true) {
@@ -48,7 +42,6 @@ fun ChristmasDecor(modifier: Modifier = Modifier) {
     val flakes = remember { buildFlakes() }
     val swags = remember { buildGarland() }
 
-    // El tiempo solo se lee dentro del dibujo: cada fotograma repinta, no recompone.
     Canvas(modifier = modifier.fillMaxSize()) {
         val t = clock.longValue / 1_000_000_000f
         drawFrost()
@@ -57,8 +50,6 @@ fun ChristmasDecor(modifier: Modifier = Modifier) {
         drawSnow(flakes, t)
     }
 }
-
-// ── Nieve ───────────────────────────────────────────────────────────────────────────────────
 
 private class Flake(
     val x: Float,
@@ -96,10 +87,8 @@ private fun DrawScope.drawSnow(flakes: List<Flake>, t: Float) {
         val x = (((f.x * w + drift + sin(t * f.swayFreq + f.phase) * f.swayAmp.dp.toPx()) % w) + w) % w
         val center = Offset(x, y)
         if (r < 2.4.dp.toPx()) {
-            // Copos lejanos: puntos nítidos y pequeños.
             drawCircle(Color.White.copy(alpha = 0.50f + 0.30f * f.depth), r, center)
         } else {
-            // Copos cercanos: desenfocados, como si estuvieran fuera de foco.
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.22f), Color.Transparent),
@@ -112,8 +101,6 @@ private fun DrawScope.drawSnow(flakes: List<Flake>, t: Float) {
         }
     }
 }
-
-// ── Escarcha y copos dibujados a línea ──────────────────────────────────────────────────────
 
 private fun DrawScope.drawFrost() {
     drawRect(
@@ -163,7 +150,6 @@ private fun DrawScope.snowflake(center: Offset, radius: Float, rotation: Float, 
         val angle = rotation + i * (PI.toFloat() / 3f)
         val d = dir(angle)
         drawLine(color, center, center + d * radius, stroke, StrokeCap.Round)
-        // Ramas laterales: dos pares, el de fuera más corto, como un cristal real.
         listOf(0.38f to 0.30f, 0.62f to 0.21f).forEach { (pos, len) ->
             val base = center + d * (radius * pos)
             listOf(-1f, 1f).forEach { side ->
@@ -171,7 +157,6 @@ private fun DrawScope.snowflake(center: Offset, radius: Float, rotation: Float, 
                 drawLine(color, base, base + branch * (radius * len), stroke, StrokeCap.Round)
             }
         }
-        // Horquilla en la punta.
         val tip = center + d * (radius * 0.84f)
         listOf(-1f, 1f).forEach { side ->
             val fork = dir(angle + side * 0.6f)
@@ -180,8 +165,6 @@ private fun DrawScope.snowflake(center: Offset, radius: Float, rotation: Float, 
     }
     drawCircle(color, radius = stroke * 1.4f, center = center)
 }
-
-// ── Guirnalda de luces ──────────────────────────────────────────────────────────────────────
 
 private class Bulb(
     val t: Float,
@@ -199,17 +182,16 @@ private class Swag(
 )
 
 private val BulbColors = listOf(
-    Color(0xFFD9534B), // rojo apagado
-    Color(0xFFFFD79A), // blanco cálido
-    Color(0xFFF2AE45), // ámbar
-    Color(0xFF6FBF7E), // verde
-    Color(0xFF8DB8F0), // azul hielo
+    Color(0xFFD9534B),
+    Color(0xFFFFD79A),
+    Color(0xFFF2AE45),
+    Color(0xFF6FBF7E),
+    Color(0xFF8DB8F0),
     Color(0xFFFFD79A),
 )
 
 private fun buildGarland(): List<Swag> {
     val rnd = Random(2512)
-    // Puntos de sujeción irregulares (nadie cuelga una guirnalda con regla).
     val anchors = listOf(-0.03f, 0.24f + rnd.nextFloat() * 0.04f, 0.50f + rnd.nextFloat() * 0.04f, 0.76f + rnd.nextFloat() * 0.03f, 1.03f)
     var colorIndex = rnd.nextInt(BulbColors.size)
     return anchors.zipWithNext().map { (a, b) ->
@@ -234,7 +216,6 @@ private fun DrawScope.drawSwag(swag: Swag, t: Float) {
     val p2 = Offset(swag.x1 * size.width, y0)
     val p1 = Offset((p0.x + p2.x) / 2f, y0 + swag.sagDp.dp.toPx() * 2f)
 
-    // Cable: curva cuadrática (pasada a cúbica, que Compose dibuja en todas las versiones).
     val wire = Path().apply {
         moveTo(p0.x, p0.y)
         cubicTo(
@@ -252,7 +233,6 @@ private fun DrawScope.drawSwag(swag: Swag, t: Float) {
         val glow = 0.72f + 0.28f * sin(t * bulb.speed + bulb.phase)
         val radius = 3.3.dp.toPx() * bulb.size
 
-        // Casquillo
         val socketH = 3.4.dp.toPx()
         drawRect(
             color = Color(0xFF1A211C),
@@ -261,7 +241,6 @@ private fun DrawScope.drawSwag(swag: Swag, t: Float) {
         )
         val center = Offset(x, y + socketH + radius * 0.9f)
 
-        // Halo
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(bulb.color.copy(alpha = 0.42f * glow), Color.Transparent),
@@ -271,7 +250,6 @@ private fun DrawScope.drawSwag(swag: Swag, t: Float) {
             radius = radius * 5.2f,
             center = center,
         )
-        // Cristal y brillo
         drawCircle(bulb.color.copy(alpha = 0.55f + 0.45f * glow), radius, center)
         drawCircle(Color.White.copy(alpha = 0.55f * glow), radius * 0.32f, center + Offset(-radius * 0.3f, -radius * 0.3f))
     }

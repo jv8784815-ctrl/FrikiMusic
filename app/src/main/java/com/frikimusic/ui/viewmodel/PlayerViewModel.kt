@@ -84,7 +84,6 @@ class PlayerViewModel @Inject constructor(
     private val lyricsOffsetPrefs by lazy {
         appContext.getSharedPreferences("lyrics_offsets", android.content.Context.MODE_PRIVATE)
     }
-    /** Ajuste manual de sincronía (ms). Positivo = la letra se adelanta, negativo = se atrasa. */
     private val _lyricsOffsetMs = MutableStateFlow(0L)
     val lyricsOffsetMs: StateFlow<Long> = _lyricsOffsetMs.asStateFlow()
 
@@ -207,8 +206,6 @@ class PlayerViewModel @Inject constructor(
         lyricsJob = viewModelScope.launch {
             _isLoadingLyrics.value = true
             try {
-                // Desktop waits for the active player's duration when search results omit it.
-                // Some lyric providers need this value to find the matching version of a song.
                 val durationSeconds = resolveLyricsDurationSeconds(song)
                 val cachedLocalLyrics = if (song.localUri != null || song.id.startsWith("device-")) {
                     File(appContext.filesDir, "offline/lyrics/${song.id}.lyrics.json")
@@ -280,8 +277,6 @@ class PlayerViewModel @Inject constructor(
         if (vocalLines.any { it.isSynced || it.words.isNotEmpty() }) return true
         if (vocalLines.size < 2) return false
 
-        // Older cached LRC files predate LyricsLine.isSynced. Plain-text fallbacks receive
-        // evenly spaced synthetic times, while real LRC timestamps usually have varied gaps.
         val gaps = vocalLines.zipWithNext { current, next -> next.timeMs - current.timeMs }
         return gaps.all { it > 0L } && gaps.distinct().size > 1
     }

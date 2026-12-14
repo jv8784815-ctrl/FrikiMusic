@@ -164,7 +164,6 @@ class MainActivity : ComponentActivity() {
         }
         super.onCreate(savedInstanceState)
         val freshLaunch = savedInstanceState == null
-        // Enlace de playlist compartida que abrió la app (solo en un arranque nuevo, no al rotar).
         if (savedInstanceState == null) com.frikimusic.data.share.ShareLinkInbox.offer(intent)
         hideStatusBar()
         appIconRepository.applyDefaultOnce()
@@ -224,11 +223,6 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                     }
-                    // Animación de inicio (estrellas que forman el logo). Sale en cada arranque de la pantalla
-                    // (savedInstanceState == null): al abrir la app tras cerrarla, aunque el proceso siga vivo
-                    // por la música. No sale al rotar ni al volver desde recientes con la app ya abierta.
-                    // Se decide con el ajuste que había al abrir, así que activarlo en Apariencia
-                    // no la dispara encima de Ajustes.
                     var showStartupIntro by remember {
                         mutableStateOf(freshLaunch && appearance.startupAnimationEnabled)
                     }
@@ -241,10 +235,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/**
- * Envuelve la app con un tema cuyos negros toman el color dominante de la carátula que suena
- * (solo en tema oscuro y si "Color de la portada" está activo).
- */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MainScreen() {
@@ -640,11 +630,8 @@ private fun MainScreenContent() {
             } else Scaffold(
                 modifier = Modifier.background(appBackgroundBrush),
                 containerColor = Color.Transparent,
-                // Sin insets propios: el padding superior lo aplicamos abajo igual que en el camino
-                // con Liquid Glass, para que no quede una franja de otro color arriba de Home.
                 contentWindowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
                 bottomBar = {
-                    // Keep the custom bottom navigation above Android's system buttons.
                     Column(modifier = Modifier.navigationBarsPadding()) {
 
                         miniPlayerHost()
@@ -744,7 +731,6 @@ private fun MainScreenContent() {
             .then(if (isMainRoute) Modifier else Modifier.navigationBarsPadding())
             .padding(bottom = if (isMainRoute) mainBottomInset + 8.dp else 8.dp)
     )
-    // Ambientación navideña de toda la app (no recibe toques).
     com.frikimusic.ui.components.ChristmasDecor()
     }
 }
@@ -769,7 +755,6 @@ private fun MiniPlayerHost(
     val durationMillis by viewModel.duration.collectAsStateWithLifecycle()
     val progress = when {
         durationMillis > 0 -> (progressMillis.toFloat() / durationMillis.toFloat()).coerceIn(0f, 1f)
-        // Directo: no hay duración, así que el aro va completo y ondulando mientras suena.
         song?.isLive == true -> 1f
         else -> 0f
     }

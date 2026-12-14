@@ -19,8 +19,6 @@ object HlsVariantPicker {
         val audioOnly: Boolean,
     )
 
-    // Máxima altura de vídeo que se acepta cuando solo hay variantes con imagen (el vídeo se
-    // descarta igualmente al reproducir, pero los segmentos se bajan completos).
     private const val MAX_MUXED_HEIGHT = 480
 
     private val client by lazy {
@@ -120,15 +118,11 @@ object HlsVariantPicker {
     }
 
     private fun select(parsed: Pair<List<Candidate>, List<Candidate>>, quality: AudioQuality): Candidate? {
-        // Automática: se deja la lista maestra y el reproductor elige solo (adaptativo).
         if (quality == AudioQuality.AUTOMATIC) return null
         val (muxed, audioOnly) = parsed
         val pool = when {
-            // Lo mejor: variantes solo de audio (ligeras).
             audioOnly.isNotEmpty() -> audioOnly
             else -> {
-                // Con imagen: nunca las pesadas (720p/1080p), aunque traigan más kbps de audio:
-                // en directo se atascan y la calidad máxima dejaba de sonar.
                 val light = muxed.filter { it.height in 1..MAX_MUXED_HEIGHT }
                 light.ifEmpty { listOfNotNull(muxed.minByOrNull { it.height }) }
             }

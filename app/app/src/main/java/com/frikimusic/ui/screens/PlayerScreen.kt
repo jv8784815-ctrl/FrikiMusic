@@ -2580,7 +2580,6 @@ private fun PlayerOptionsSheet(
             Spacer(Modifier.height(10.dp))
         }
 
-        // Modo karaoke: quita la voz del cantante de la canción que suena.
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             PlayerOptionTile(
                 icon = if (karaokeActive) Icons.Default.MicOff else Icons.Default.Mic,

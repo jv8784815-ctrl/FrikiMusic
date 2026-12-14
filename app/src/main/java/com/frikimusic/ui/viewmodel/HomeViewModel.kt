@@ -71,10 +71,6 @@ class HomeViewModel @Inject constructor(
     userProfileRepository: UserProfileRepository,
 ) : ViewModel() {
 
-    /**
-     * Amistades que están escuchando algo en este momento. Solo consulta mientras el Home está
-     * visible y hay sesión de Friki Auth; se actualiza cada 20 segundos.
-     */
     @OptIn(ExperimentalCoroutinesApi::class)
     val friendsListening: StateFlow<List<SocialPerson>> = social.session
         .flatMapLatest { session ->

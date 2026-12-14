@@ -54,21 +54,6 @@ data class FrikiMusicAddon(
 
 data class AddonOperationResult(val success: Boolean, val message: String)
 
-data class FrikiMusicCatalogAddon(
-    val id: String,
-    val name: String,
-    val version: String,
-    val category: String,
-    val description: String,
-    val baseUrl: String,
-    val publisher: String,
-    val verified: Boolean,
-    val tags: List<String> = emptyList(),
-) {
-    val installable: Boolean
-        get() = category.isBlank() || category.equals(ADDON_CATEGORY_MUSIC_SOURCE, ignoreCase = true)
-}
-
 @Singleton
 class FrikiMusicAddonRepository @Inject constructor(
     @ApplicationContext context: Context,
@@ -99,63 +84,6 @@ class FrikiMusicAddonRepository @Inject constructor(
     private val knownMisses = LinkedHashMap<String, Long>(64, 0.75f, true)
     private val addonFailures = HashMap<String, AddonFailure>()
 
-    suspend fun cachedCatalog(): List<FrikiMusicCatalogAddon> = withContext(Dispatchers.IO) {
-        preferences.getString(PREF_CATALOG, null)
-            ?.let { cached -> runCatching { parseCatalog(cached) }.getOrNull() }
-            .orEmpty()
-    }
-
-    suspend fun fetchCatalog(): Result<List<FrikiMusicCatalogAddon>> = withContext(Dispatchers.IO) {
-        runCatching {
-            val url = REGISTRY_URL.toHttpUrlOrNull()
-                ?: throw IllegalStateException("La URL del catálogo no es válida.")
-            val cached = preferences.getString(PREF_CATALOG, null)
-            val etag = preferences.getString(PREF_CATALOG_ETAG, null)
-            val builder = Request.Builder().url(url).header("Accept", "application/json").get()
-            if (cached != null && etag != null) builder.header("If-None-Match", etag)
-            http.newCall(builder.build()).execute().use { response ->
-                if (response.code == 304 && cached != null) return@use parseCatalog(cached)
-                if (!response.isSuccessful) throw IllegalStateException("El catálogo respondió HTTP ${response.code}.")
-                if (response.request.url.scheme != "https") throw IllegalStateException("El catálogo debe usar HTTPS.")
-                val body = readBoundedBody(response)
-                    ?: throw IllegalStateException("El catálogo está vacío o supera el tamaño permitido.")
-                val parsed = parseCatalog(body)
-                preferences.edit()
-                    .putString(PREF_CATALOG, body)
-                    .putString(PREF_CATALOG_ETAG, response.header("ETag"))
-                    .apply()
-                parsed
-            }
-        }
-    }
-
-    private fun parseCatalog(body: String): List<FrikiMusicCatalogAddon> {
-        val root = JsonParser.parseString(body).asJsonObject
-        val schemaVersion = root.get("schemaVersion")?.let { runCatching { it.asInt }.getOrNull() } ?: 1
-        if (schemaVersion < 1) throw IllegalStateException("Versión de catálogo no válida: $schemaVersion.")
-        val entries = root.getAsJsonArray("addons")
-            ?: throw IllegalStateException("El catálogo no contiene la lista de addons.")
-        return entries.mapNotNull { element ->
-            val item = element.asJsonObjectOrNull() ?: return@mapNotNull null
-            val id = item.stringValue("id")?.trim().orEmpty()
-            val name = item.stringValue("name")?.trim().orEmpty()
-            val baseUrl = item.stringValue("baseUrl")?.trim().orEmpty()
-            val safeUrl = normalizeBaseUrl(baseUrl)?.toString() ?: return@mapNotNull null
-            if (!id.matches(ID_REGEX) || name.isBlank()) return@mapNotNull null
-            FrikiMusicCatalogAddon(
-                id = id,
-                name = name,
-                version = item.stringValue("version").orEmpty(),
-                category = item.stringValue("category").orEmpty(),
-                description = item.stringValue("description").orEmpty(),
-                baseUrl = safeUrl,
-                publisher = item.stringValue("publisher").orEmpty(),
-                verified = item.booleanValue("verified"),
-                tags = item.getAsJsonArray("tags")?.mapNotNull { it.asStringOrNull() }.orEmpty(),
-            )
-        }
-    }
-
     private fun readBoundedBody(response: Response): String? {
         val body = response.body ?: return null
         if (body.contentLength() > MAX_JSON_BYTES) return null
@@ -165,7 +93,7 @@ class FrikiMusicAddonRepository @Inject constructor(
         return source.buffer.readUtf8().takeIf { it.isNotEmpty() }
     }
 
-    suspend fun addAddon(input: String, expectedId: String? = null): AddonOperationResult = withContext(Dispatchers.IO) {
+    suspend fun addAddon(input: String): AddonOperationResult = withContext(Dispatchers.IO) {
         val base = normalizeBaseUrl(input)
             ?: return@withContext AddonOperationResult(false, "Introduce una URL HTTPS válida del addon.")
         try {
@@ -175,12 +103,6 @@ class FrikiMusicAddonRepository @Inject constructor(
             val name = manifest.stringValue("name")?.trim().orEmpty()
             if (manifestId.isBlank() || name.isBlank()) {
                 return@withContext AddonOperationResult(false, "El manifest no incluye un id y nombre válidos.")
-            }
-            if (expectedId != null && manifestId != expectedId) {
-                return@withContext AddonOperationResult(
-                    false,
-                    "El manifest del addon no coincide con la entrada del catálogo. Instalación cancelada.",
-                )
             }
             val manifestCategory = manifest.stringValue("category")?.trim().orEmpty()
             if (manifestCategory.isNotEmpty() && !manifestCategory.equals(ADDON_CATEGORY_MUSIC_SOURCE, ignoreCase = true)) {
@@ -692,14 +614,7 @@ class FrikiMusicAddonRepository @Inject constructor(
         }
     }
 
-    /**
-     * Se guarda con claves JSON fijas a mano. Antes se usaba Gson por reflexión y, en la versión
-     * release, R8 renombra los campos de [FrikiMusicAddon]: lo guardado no se podía leer al
-     * reabrir la app y el addon desaparecía.
-     */
     private fun persist() {
-        // Claves escritas a mano: con gson.toJson(data class) el APK release (R8) guarda los campos con
-        // nombres ofuscados y al reabrir la app parseStoredAddon no los reconoce y el addon "desaparece".
         val array = JsonArray()
         _addons.value.forEach { addon ->
             val item = JsonObject()
@@ -723,7 +638,6 @@ class FrikiMusicAddonRepository @Inject constructor(
             item.add("settingDefaults", defaults)
             array.add(item)
         }
-        // commit() y no apply(): si el sistema mata el proceso justo después de agregar, no se pierde.
         preferences.edit().putString(PREF_ADDONS, array.toString()).commit()
     }
 
@@ -771,7 +685,6 @@ class FrikiMusicAddonRepository @Inject constructor(
 
     private companion object {
         const val PREF_ADDONS = "addons_json"
-        const val REGISTRY_URL = "https://raw.githubusercontent.com/FrikiMusic/FrikiMusic-Addons/main/registry/index.json"
         const val CACHE_TTL_MS = 3 * 60 * 1000L
         const val MAX_CACHE_ENTRIES = 64
         const val MAX_MISS_ENTRIES = 256
@@ -779,8 +692,6 @@ class FrikiMusicAddonRepository @Inject constructor(
         const val BASE_COOLDOWN_MS = 30_000L
         const val MAX_COOLDOWN_MS = 10 * 60 * 1000L
         const val MAX_JSON_BYTES = 1_000_000L
-        const val PREF_CATALOG = "catalog_json"
-        const val PREF_CATALOG_ETAG = "catalog_etag"
         val KBPS_REGEX = Regex("(?:(\\d{2,4})\\s*k(?:bps)?\\b)|(?:[_-](\\d{3,4})\\b)", RegexOption.IGNORE_CASE)
         val LOSSLESS_MARKERS = listOf("flac", "alac", "wav", "aiff", "lossless", "hi-res", "hires", "hi_res")
         val ID_REGEX = Regex("[a-zA-Z0-9][a-zA-Z0-9._-]{2,127}")

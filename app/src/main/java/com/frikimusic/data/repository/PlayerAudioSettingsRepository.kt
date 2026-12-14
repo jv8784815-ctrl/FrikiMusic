@@ -27,12 +27,6 @@ enum class AudioQuality {
 
 
 
-/**
- * Reproductor que saca el audio.
- * - STANDARD: el de Android (ExoPlayer con MediaCodec y AudioTrack), el de siempre.
- * - HIGH_QUALITY: motor propio en Rust. Decodifica, remuestrea y envía el audio a la salida
- *   sin pasar por el reproductor de Android.
- */
 enum class PlayerEngine {
     STANDARD,
     HIGH_QUALITY,

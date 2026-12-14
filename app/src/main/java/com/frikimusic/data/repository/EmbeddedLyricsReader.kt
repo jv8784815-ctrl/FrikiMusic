@@ -8,7 +8,6 @@ import java.io.InputStream
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 
-/** Reads the common embedded lyric fields without copying the audio file into memory. */
 internal object EmbeddedLyricsReader {
     private const val MAX_TAG_BYTES = 32 * 1024 * 1024
     private const val MAX_TRAILING_TAG_BYTES = 2 * 1024 * 1024
@@ -160,7 +159,7 @@ internal object EmbeddedLyricsReader {
             for (item in 0 until itemCount) {
                 if (offset + 8 > footer) break
                 val valueSize = uint32le(tail, offset).toInt()
-                offset += 8 // value length and item flags
+                offset += 8
                 val keyEndLimit = minOf(footer, offset + 256)
                 var keyEnd = offset
                 while (keyEnd < keyEndLimit && tail[keyEnd] != 0.toByte()) keyEnd++

@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Insignia roja "EN VIVO" con un punto que parpadea suavemente. */
 @Composable
 fun LiveBadge(modifier: Modifier = Modifier, label: String = "EN VIVO") {
     val pulse by rememberInfiniteTransition(label = "liveDot").animateFloat(

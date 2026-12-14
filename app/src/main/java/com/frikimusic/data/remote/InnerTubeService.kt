@@ -19,14 +19,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private val InnerTubeDiacriticsRegex = Regex("\\p{M}+")
-// Filtro "En directo" de la búsqueda de YouTube.
 private const val LIVE_FILTER_PARAMS = "EgJAAQ=="
 
 private val ChannelNoiseWords = listOf(
     "official", "oficial", "vevo", "music", "musica", "topic", "tv", "channel", "canal", "records", "live", "vivo",
 )
 
-// Marcas que indican una transmisión en directo en los resultados de YouTube.
 private val LiveMarkers = listOf(
     "BADGE_STYLE_TYPE_LIVE_NOW",
     "THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE",
@@ -39,7 +37,6 @@ private val LiveMarkers = listOf(
     "watching",
 )
 
-// Marcas de verificado / artista oficial en la cabecera de un canal de YouTube.
 private val VerifiedBadgeTokens = listOf(
     "BADGE_STYLE_TYPE_VERIFIED",
     "OFFICIAL_ARTIST_BADGE",
@@ -75,8 +72,6 @@ class InnerTubeService @Inject constructor(
             .build()
     }
 
-    // Si la obtención de visitorData falla, no se reintenta en cada petición (cada intento
-    // podía bloquear búsquedas y perfiles hasta 10 s). Se vuelve a intentar tras un enfriamiento.
     @Volatile
     private var visitorDataFailedAtMs = 0L
     private val visitorDataRetryCooldownMs = 30_000L
@@ -111,8 +106,6 @@ class InnerTubeService @Inject constructor(
             .build()
         visitorDataClient.newCall(request).execute().use { response ->
             val regex = Regex("\"visitorData\":\"([^\"]+)\"")
-            // visitorData va en el encabezado de la página: basta con leer el inicio (≈400 KB)
-            // en vez de descargar y procesar el HTML completo.
             val head = response.peekBody(400_000L).string()
             val match = regex.find(head) ?: regex.find(response.body?.string().orEmpty())
             if (match != null) {
@@ -435,10 +428,6 @@ class InnerTubeService @Inject constructor(
         }
     }
 
-    /**
-     * Lee la cabecera de la página del artista: oyentes mensuales, suscriptores y la
-     * insignia de artista oficial (OFFICIAL_ARTIST_BADGE). Reutiliza la caché de la página.
-     */
     suspend fun getArtistHeader(artist: String): ArtistHeader? = withContext(Dispatchers.IO) {
         try {
             val card = findArtistCardRenderer(artist) ?: return@withContext null
@@ -489,11 +478,6 @@ class InnerTubeService @Inject constructor(
             .build()
     }
 
-    /**
-     * ¿Es un artista verificado? YouTube Music no expone ese dato en la página del artista,
-     * así que se consulta el canal en YouTube (cliente WEB) y se busca la insignia de
-     * verificado / artista oficial en su cabecera. Se cachea 24 h por canal.
-     */
     suspend fun isArtistVerified(artist: String): Boolean = withContext(Dispatchers.IO) {
         try {
             val card = findArtistCardRenderer(artist) ?: return@withContext false
@@ -529,12 +513,6 @@ class InnerTubeService @Inject constructor(
         }
     }
 
-    /**
-     * Estaciones / transmisiones en directo que coinciden con [query]. Usa la búsqueda de
-     * YouTube con el filtro "En directo"; si no devuelve nada, repite sin filtro pidiendo
-     * resultados con marca de directo. Entiende tanto `videoRenderer` como el formato nuevo
-     * `lockupViewModel`. Solo se aceptan directos publicados en el canal del propio artista.
-     */
     suspend fun searchLiveStations(query: String, limit: Int = 6): List<Song> = withContext(Dispatchers.IO) {
         try {
             val artistKey = query.normalizeCredit().filter { it.isLetterOrDigit() }
@@ -606,7 +584,6 @@ class InnerTubeService @Inject constructor(
     private fun parseLiveCandidates(json: JsonObject, requireLiveMarker: Boolean): List<Song> {
         val songs = mutableListOf<Song>()
 
-        // Formato clásico
         for (renderer in json.findNamedObjects("videoRenderer")) {
             val videoId = renderer.get("videoId")?.takeIf { it.isJsonPrimitive }?.asString ?: continue
             val raw = renderer.toString()
@@ -620,7 +597,6 @@ class InnerTubeService @Inject constructor(
             songs += liveSong(videoId, title, channel, thumb)
         }
 
-        // Formato nuevo (lockupViewModel)
         for (lockup in json.findNamedObjects("lockupViewModel")) {
             if (lockup.get("contentType")?.asString?.contains("VIDEO") != true) continue
             val videoId = lockup.get("contentId")?.takeIf { it.isJsonPrimitive }?.asString ?: continue
@@ -658,7 +634,6 @@ class InnerTubeService @Inject constructor(
         "musicResponsiveHeaderRenderer",
     ).firstNotNullOfOrNull { name -> page.findNamedObjects(name).firstOrNull() }
 
-    /** null = no se pudo consultar (red/HTTP); true/false = resultado fiable. */
     private fun fetchChannelVerified(channelId: String): Boolean? {
         val body = """{"context":{"client":{"clientName":"WEB","clientVersion":"2.20260801.00.00","hl":"es","gl":"US"}},"browseId":"$channelId"}"""
         val request = Request.Builder()
@@ -683,7 +658,6 @@ class InnerTubeService @Inject constructor(
     private fun JsonObject.hasOfficialArtistBadge(): Boolean =
         toString().contains("OFFICIAL_ARTIST_BADGE")
 
-    /** Texto de un campo InnerTube con forma {runs:[{text}]} o {simpleText}. */
     private fun JsonObject.textOf(key: String): String? {
         val node = get(key)?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
         node.getAsJsonArray("runs")
@@ -692,7 +666,6 @@ class InnerTubeService @Inject constructor(
         return node.get("simpleText")?.asString?.trim()?.takeIf(String::isNotBlank)
     }
 
-    /** "9,81 M de oyentes mensuales" -> "9,81 M". */
     private fun extractCompactCount(raw: String): String? =
         CompactCountRegex.find(raw)?.value?.trim()?.takeIf(String::isNotBlank)
 
@@ -882,7 +855,6 @@ class InnerTubeService @Inject constructor(
         )
     }
 
-    /** YouTube Music marca el contenido explícito con un badge MUSIC_EXPLICIT_BADGE. */
     private fun JsonObject.hasExplicitBadge(): Boolean =
         getAsJsonArray("badges")?.toString()?.contains("MUSIC_EXPLICIT_BADGE") == true
 
@@ -898,7 +870,6 @@ class InnerTubeService @Inject constructor(
         isExplicit = explicit,
     )
 
-    /** Plan B cuando el parser propio no encuentra canciones: el motor de ytengine lee más variantes de página. */
     private suspend fun getAlbumSongsViaEngine(albumId: String): List<Song> = try {
         val items = if (albumId.startsWith("MPRE")) {
             com.frikimusic.ytengine.innertube.YouTube.album(albumId).getOrNull()?.songs

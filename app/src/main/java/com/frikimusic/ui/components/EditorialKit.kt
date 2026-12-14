@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-/** Medidas y tipografía de Inicio, compartidas con Biblioteca y Buscar para que se vean igual. */
 val EditorialInset: Dp = 20.dp
 val EditorialCoverRadius: Dp = 10.dp
 
@@ -96,7 +95,6 @@ fun rememberEditorialStyle(): EditorialStyle {
     }
 }
 
-/** Cabecera como la de Inicio: marca pequeña en mayúsculas, etiqueta y título grande. */
 @Composable
 fun EditorialHeader(
     label: String,
@@ -133,7 +131,6 @@ fun EditorialHeader(
     }
 }
 
-/** Barra superior compacta para pantallas internas (botón atrás redondo + título). */
 @Composable
 fun EditorialTopBar(
     title: String,
@@ -180,7 +177,6 @@ fun EditorialSectionLabel(title: String, modifier: Modifier = Modifier, label: S
     }
 }
 
-/** Chip de Inicio: relleno sólido si está seleccionado, borde fino si no. */
 @Composable
 fun EditorialChip(
     text: String,
@@ -207,7 +203,6 @@ fun EditorialChip(
     }
 }
 
-/** Tarjeta plana de Inicio: relleno translúcido, esquinas suaves y borde fino. */
 @Composable
 fun EditorialCard(
     modifier: Modifier = Modifier,

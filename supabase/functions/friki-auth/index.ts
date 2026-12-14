@@ -193,8 +193,6 @@ async function register(displayName: string, password: string) {
 
   const { error: profileError } = await admin.from("profiles").upsert({
     user_id: user.id,
-    // The canonical handle lives in friki_auth_handles. Keep the optional legacy
-    // profiles.username empty so older profile usernames cannot block registration.
     username: null,
     display_name: displayName,
     share_activity: false,

@@ -76,7 +76,6 @@ class MusicPlaybackService : MediaSessionService() {
 
         addSession(mediaSession!!)
 
-        // Al cambiar de motor de reproducción se crea otro player: la sesión debe seguirlo.
         musicPlayer.onPlayerReplaced = { newPlayer -> mediaSession?.player = QueueAwareForwardingPlayer(newPlayer) }
 
         setMediaNotificationProvider(FrikiMusicNotificationProvider(this, R.drawable.ic_notification_music))
@@ -319,7 +318,6 @@ class MusicPlaybackService : MediaSessionService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // Si hay música sonando, el servicio sigue vivo aunque se cierre la app desde recientes.
         if (!musicPlayer.player.playWhenReady) {
             stopForegroundCompat()
             stopSelf()

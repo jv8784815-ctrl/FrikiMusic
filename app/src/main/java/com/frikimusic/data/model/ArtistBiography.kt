@@ -7,7 +7,6 @@ data class ArtistBiography(
     val sourceLabel: String = "Wikipedia",
 )
 
-/** Datos de cabecera de la página del artista (YouTube Music). */
 data class ArtistHeader(
     val monthlyListeners: String? = null,
     val subscribers: String? = null,

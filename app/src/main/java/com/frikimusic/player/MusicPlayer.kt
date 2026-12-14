@@ -209,14 +209,12 @@ class MusicPlayer @Inject constructor(
     private val _audioFormatInfo = MutableStateFlow<String?>(null)
     val audioFormatInfo: StateFlow<String?> = _audioFormatInfo.asStateFlow()
 
-    /** Códec y nivel de calidad (bronce a diamante) de la pista que suena. */
     private val _audioQuality = MutableStateFlow<com.frikimusic.data.audio.AudioQuality?>(null)
     val audioQuality: StateFlow<com.frikimusic.data.audio.AudioQuality?> = _audioQuality.asStateFlow()
 
     private val _audioTechInfo = MutableStateFlow<com.frikimusic.data.audio.AudioTechInfo?>(null)
     val audioTechInfo: StateFlow<com.frikimusic.data.audio.AudioTechInfo?> = _audioTechInfo.asStateFlow()
 
-    // ── Salida de audio (DAC USB, Bluetooth, auriculares) ───────────────────────────────────────
     private val outputAudioManager by lazy { appContext.getSystemService(android.media.AudioManager::class.java) }
 
     private fun currentOutputLabel(): String? = runCatching {
@@ -238,7 +236,6 @@ class MusicPlayer @Inject constructor(
     }.getOrNull()
 
     init {
-        // Al conectar o quitar un DAC se actualiza la salida mostrada (Oboe reabre el flujo solo).
         runCatching {
             outputAudioManager.registerAudioDeviceCallback(
                 object : android.media.AudioDeviceCallback() {
@@ -253,7 +250,6 @@ class MusicPlayer @Inject constructor(
         }
     }
 
-    // Canción cuya calidad se está mostrando: al cambiar de canción se borra la anterior enseguida.
     private var qualitySongId: String? = null
 
     private fun provisionalQuality(streamUrl: String): com.frikimusic.data.audio.AudioQuality? {
@@ -278,7 +274,6 @@ class MusicPlayer @Inject constructor(
     private var upgradeJob: Job? = null
     private var upgradeGeneration = 0L
 
-    /** Mientras se hace el cambio a la fuente mejorada: el reproductor principal puede estar en pausa un instante, pero el audio no se corta. */
     @Volatile
     private var swapActive = false
     private var swapUserPaused = false
@@ -315,7 +310,6 @@ class MusicPlayer @Inject constructor(
                 ?.let { com.frikimusic.data.audio.AudioQualityClassifier.flacInfo(it) }
                 ?.let { (rate, bits) -> sampleRate = rate; bitDepth = bits }
         }
-        // Los códecs sin pérdida (FLAC...) superan con holgura los 1500 kbps de los de pérdida.
         val maxKbps = if (codec in setOf("FLAC", "ALAC", "WAV", "AIFF")) 12_000 else 1500
         return com.frikimusic.data.audio.AudioQualityClassifier.classify(codec, resolveBitrateKbps(format, uri, maxKbps), sampleRate, bitDepth)
     }
@@ -362,7 +356,6 @@ class MusicPlayer @Inject constructor(
     }
 
     private fun attachAudioFormatListener(target: ExoPlayer, countsForUpgrade: Boolean = false, isStandby: Boolean = false) {
-        // "· HQ" indica que ese códec lo decodifica el motor Rust y no el de Android.
         var description: String? = null
         var quality: com.frikimusic.data.audio.AudioQuality? = null
         var tech: com.frikimusic.data.audio.AudioTechInfo? = null
@@ -405,12 +398,10 @@ class MusicPlayer @Inject constructor(
         })
     }
 
-    // ── Motor de reproducción: estándar (Android) o alta calidad (Rust) ──────────────────────────
     private var mainRustFactory: RustRenderersFactory? = null
     private var crossfadeRustFactory: RustRenderersFactory? = null
     private var mainBuiltWithRust = false
 
-    /** Avisa de que el reproductor principal se ha reconstruido (la sesión multimedia debe cambiar de player). */
     @Volatile
     var onPlayerReplaced: ((ExoPlayer) -> Unit)? = null
 
@@ -437,9 +428,8 @@ class MusicPlayer @Inject constructor(
         }
     }
 
-    /** Cambia de reproductor en caliente conservando la canción, la posición y si estaba sonando. */
     private fun rebuildPlayersForEngine() {
-        if (!exoPlayerLazy.isInitialized()) return // se creará ya con el motor nuevo
+        if (!exoPlayerLazy.isInitialized()) return
         if (useRustEngine() == mainBuiltWithRust) return
 
         val old = exoPlayer
@@ -455,7 +445,7 @@ class MusicPlayer @Inject constructor(
         crossfadePlayerLazy.reset()?.release()
         exoPlayerLazy.reset()
 
-        val fresh = exoPlayer // se crea con el motor elegido y arranca los observadores
+        val fresh = exoPlayer
         onPlayerReplaced?.invoke(fresh)
 
         old.stop()
@@ -528,7 +518,6 @@ class MusicPlayer @Inject constructor(
         observeListeningTime()
     }
 
-    // Cada 15 s suma lo escuchado de la canción actual, para que los minutos suban en vivo.
     private fun observeListeningTime() {
         playerScope.launch {
             while (true) {
@@ -663,7 +652,6 @@ class MusicPlayer @Inject constructor(
 
     private fun handlePlaybackError(error: PlaybackException) {
         val song = _currentSong.value ?: return
-        // Durante el cambio a la fuente mejorada los fallos los gestiona el propio cambio (vuelve a la fuente anterior).
         if (swapActive) return
         if (isLocalUri(exoPlayer.currentMediaItem?.localConfiguration?.uri)) {
             recoverFromLocalFailure(song, error)
@@ -809,7 +797,6 @@ class MusicPlayer @Inject constructor(
         setMainVolume(1f)
         exoPlayer.play()
 
-        // En Android 12+ el sistema puede negar el arranque del servicio desde segundo plano: no debe cerrar la app.
         runCatching { ContextCompat.startForegroundService(appContext, Intent(appContext, MusicPlaybackService::class.java)) }
         scheduleEarlyPreload()
         startQualityUpgrade(song)
@@ -1054,25 +1041,19 @@ class MusicPlayer @Inject constructor(
             url.contains("manifest.googlevideo.com", ignoreCase = true) ||
             musicRepository.audioMimeTypeForStream(url) == "application/x-mpegURL"
 
-    // Los directos (HLS) NO pasan por la caché de canciones: la lista de segmentos cambia cada
-    // pocos segundos y, cacheada, se quedaría congelada. Fuente HLS directa a la red.
     private val liveDataSourceFactory by lazy {
         DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
     }
 
-    /** Carga [song] en el reproductor principal: HLS directo para directos, normal para el resto. */
     private fun loadMedia(song: Song, streamUrl: String, startPositionMs: Long? = null) {
         currentStreamUrl = streamUrl
         if (song.id != qualitySongId) {
-            // Canción nueva: se quita el códec de la anterior y se muestra uno provisional
-            // (sacado de la URL) hasta que el reproductor lea el formato real.
             qualitySongId = song.id
             _audioFormatInfo.value = null
             _audioTechInfo.value = null
             _audioQuality.value = provisionalQuality(streamUrl)
         }
         val live = isHlsUrl(streamUrl)
-        // Solo audio: un directo de YouTube trae vídeo; se desactiva y se limita al mínimo.
         exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, live)
             .apply { if (live) setMaxVideoSize(426, 240) else clearVideoSizeConstraints() }
@@ -1143,7 +1124,6 @@ class MusicPlayer @Inject constructor(
         }
     }
 
-    /** Espera (sin bloquear) a que [player] llegue a [target] ms; false si la canción cambió o se pausó. */
     private suspend fun awaitPosition(player: ExoPlayer, target: Long, song: Song, requirePlaying: Boolean): Boolean {
         while (true) {
             if (_currentSong.value?.id != song.id) return false
@@ -1154,7 +1134,6 @@ class MusicPlayer @Inject constructor(
         }
     }
 
-    /** Mezcla muy corta (equal-power) entre dos reproductores que suenan el mismo contenido. */
     private suspend fun blendSameTrack(fromMain: Boolean) {
         for (step in 1..SWAP_BLEND_STEPS) {
             val gains = equalPowerGains(step / SWAP_BLEND_STEPS.toFloat())
@@ -1169,12 +1148,6 @@ class MusicPlayer @Inject constructor(
         }
     }
 
-    /**
-     * Cambia a la fuente de mayor calidad SIN cortes: el stream mejorado se prepara en el reproductor
-     * secundario, entra con una mezcla de unos 300 ms mientras el principal sigue sonando, y después el
-     * principal se recarga en silencio con la fuente nueva y recupera el protagonismo con otra mezcla.
-     * Si algo falla en la fase 1 el reproductor principal ni se toca.
-     */
     private suspend fun swapToUpgrade(
         song: Song,
         candidate: UpgradeCandidate,
@@ -1196,7 +1169,6 @@ class MusicPlayer @Inject constructor(
             standby.pause()
             standby.volume = 0f
 
-            // Fase 1: preparar el stream mejorado en el secundario, en pausa y en un punto futuro de la pista.
             var cue = 0L
             var prepared = false
             for (lead in SWAP_LEADS_MS) {
@@ -1230,7 +1202,6 @@ class MusicPlayer @Inject constructor(
                 return
             }
 
-            // Fase 2: el secundario entra justo en el punto de corte mientras el principal sigue sonando.
             if (!awaitPosition(main, cue, song, requirePlaying = true)) return
             Log.d(TAG, "Mejora de calidad: '${song.title}' cambia a la fuente de mayor calidad en ${cue}ms (sin corte)")
             standby.play()
@@ -1244,7 +1215,6 @@ class MusicPlayer @Inject constructor(
             mainPausedByUs = true
             setMainVolume(0f)
 
-            // Fase 3: el principal se recarga en silencio con la fuente nueva (o la anterior si falla).
             var mainUrl = candidate.url
             var resumeAt = 0L
             var mainReady = false
@@ -1264,7 +1234,6 @@ class MusicPlayer @Inject constructor(
             if (!mainReady) return
             mainHoldsUpgrade = mainUrl == candidate.url
 
-            // Fase 4: el principal vuelve a ser el que suena, con otra mezcla corta entre el mismo contenido.
             if (!awaitPosition(standby, resumeAt, song, requirePlaying = false)) return
             main.play()
             withTimeoutOrNull(HANDOFF_RENDER_TIMEOUT_MS) {
@@ -1280,7 +1249,6 @@ class MusicPlayer @Inject constructor(
             progressFromStandby = false
             val sameSong = _currentSong.value?.id == song.id && exoPlayerLazy.isInitialized()
             if (sameSong && mainPausedByUs) {
-                // El cambio se interrumpió con el principal en pausa: se retoma donde va el secundario.
                 val position = if (standbyAudible) standby.currentPosition else main.currentPosition
                 if (main.currentMediaItem?.mediaId != song.videoId || main.playbackState == Player.STATE_IDLE) {
                     loadMedia(song, fallbackUrl, position)
@@ -1495,7 +1463,6 @@ private class PlayerLoudnessBinder(private val player: ExoPlayer, private val ru
         }
 
     init {
-        // Con el motor Rust no hay AudioTrack al que colgar LoudnessEnhancer: el refuerzo se aplica dentro del motor.
         if (rustSink == null) {
             player.addAnalyticsListener(object : AnalyticsListener {
                 override fun onAudioSessionIdChanged(eventTime: AnalyticsListener.EventTime, audioSessionId: Int) {
@@ -1542,7 +1509,6 @@ private class PlayerLoudnessBinder(private val player: ExoPlayer, private val ru
 
 
 
-/** Como `lazy`, pero se puede olvidar el valor para volver a crearlo (cambio de motor de reproducción). */
 private class ResettableLazy<T : Any>(private val factory: () -> T) {
     @Volatile private var instance: T? = null
 
@@ -1551,7 +1517,6 @@ private class ResettableLazy<T : Any>(private val factory: () -> T) {
 
     fun isInitialized(): Boolean = instance != null
 
-    /** Olvida el valor y lo devuelve (null si aún no se había creado) para que el llamador lo libere. */
     fun reset(): T? = synchronized(this) { instance.also { instance = null } }
 }
 

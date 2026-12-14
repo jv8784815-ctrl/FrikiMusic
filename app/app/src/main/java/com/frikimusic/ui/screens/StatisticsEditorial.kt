@@ -69,7 +69,6 @@ private val SpanishNumbers: NumberFormat = NumberFormat.getIntegerInstance(Local
 
 private fun twoDigits(n: Int): String = if (n < 10) "0$n" else n.toString()
 
-/** Sube de 0 al valor la primera vez y de un periodo al siguiente cuando cambia el filtro. */
 @Composable
 private fun rememberCountUp(target: Long, durationMs: Int = 1_100, delayMs: Int = 0): Long {
     val anim = remember { Animatable(0f) }
@@ -153,7 +152,6 @@ internal fun StatsHeading(
     }
 }
 
-/** Selector de rango: pestañas de texto con subrayado, y debajo los periodos. */
 @Composable
 internal fun StatsRange(
     selectedOption: OptionStats,
@@ -276,7 +274,6 @@ private fun GridRow(
     }
 }
 
-/** Cuadrícula editorial: una cifra grande de tiempo y cuatro celdas separadas por filetes. */
 @Composable
 internal fun StatsGrid(
     summary: ListeningSummary,
@@ -412,7 +409,6 @@ internal fun StatsFavorites(
     }
 }
 
-/** Fila de ranking: posición, portada, título, veces escuchada (que sube) y una barra proporcional al número 1. */
 @Composable
 internal fun StatsRankRow(
     song: SongStat,

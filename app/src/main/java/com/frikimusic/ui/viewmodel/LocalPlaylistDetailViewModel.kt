@@ -36,7 +36,6 @@ class LocalPlaylistDetailViewModel @Inject constructor(
 
     private lateinit var playlistId: String
 
-    // Compartir por enlace
     val shareAvailable: Boolean get() = sharedPlaylists.isConfigured
     fun hasShareLinks(): Boolean = sharedPlaylists.hasLinks(playlistId)
 

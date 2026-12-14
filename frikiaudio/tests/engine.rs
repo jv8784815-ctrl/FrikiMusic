@@ -24,7 +24,6 @@ fn same_rate_passes_samples_bit_exact_at_unity_volume() {
     assert!(e.write(&input, 0).unwrap());
     e.play().unwrap();
     let mut out = vec![0f32; input.len()];
-    // El primer bloque trae la rampa de entrada (10 ms); se descarta y se compara el resto.
     r.render(&mut out[..2 * 960]);
     r.render(&mut out[2 * 960..]);
     assert_eq!(&out[2 * 960..], &input[2 * 960..], "las muestras deben salir idénticas");
@@ -44,7 +43,6 @@ fn resampled_stream_has_right_length_and_position() {
         }
     }
     e.finish().unwrap();
-    // Drena todo.
     loop {
         r.render(&mut out);
         if e.shared.ring.len() == 0 {
@@ -71,7 +69,6 @@ fn position_follows_presentation_timestamps_and_flush() {
     let p = e.position_us();
     assert!((p - 5_100_000).abs() < 2_000, "posición tras 100 ms = {p}");
 
-    // Salto: se descarta lo encolado y la posición se reancla a la nueva marca de tiempo.
     assert!(e.write(&chunk, 5_100_000).unwrap());
     e.flush();
     assert_eq!(e.position_us(), POSITION_NOT_SET);
@@ -89,7 +86,7 @@ fn position_does_not_advance_while_starving() {
     e.play().unwrap();
     assert!(e.write(&sine_stereo(48_000, 440.0, 480, 0.3, 0), 0).unwrap());
     let mut out = vec![0f32; 2 * 4800];
-    r.render(&mut out); // 480 frames de audio y el resto de silencio por falta de datos
+    r.render(&mut out);
     let p1 = e.position_us();
     r.render(&mut out);
     r.render(&mut out);
@@ -151,7 +148,7 @@ fn pause_fades_out_and_then_is_silent() {
     r.render(&mut out);
     e.pause();
     let before = e.shared.ring.len();
-    r.render(&mut out); // fundido de salida de ~10 ms y luego silencio
+    r.render(&mut out);
     let tail = &out[2 * 600..];
     assert!(tail.iter().all(|v| *v == 0.0), "tras el fundido debe haber silencio");
     let consumed = before - e.shared.ring.len();
@@ -197,7 +194,6 @@ fn rate_change_to_device_rate_is_handled_after_reopen_flag() {
     let (mut e, mut r) = setup(44_100);
     e.play().unwrap();
     assert!(e.write(&sine_stereo(44_100, 440.0, 2000, 0.3, 0), 0).unwrap());
-    // Simula una desconexión (cambio de auriculares/Bluetooth): el motor reabre y sigue.
     e.shared.needs_reopen.store(true, std::sync::atomic::Ordering::Release);
     assert!(e.write(&sine_stereo(44_100, 440.0, 2000, 0.3, 2000), 45_000).unwrap());
     let mut out = vec![0f32; 2 * 4800];

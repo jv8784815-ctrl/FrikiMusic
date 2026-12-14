@@ -123,7 +123,7 @@ val buildRustAudio = tasks.register("buildRustAudio") {
             }
         } catch (e: java.io.IOException) {
             fail("No se encontró cargo-ndk (${e.message}). La app se genera sin el motor de alta calidad; " +
-                "instala Rust y cargo-ndk como indica frikiaudio/README.md.")
+                "instala Rust y cargo-ndk.")
         }
 
         val ndkRoot: File? = System.getenv("ANDROID_NDK_HOME")?.let { File(it) }?.takeIf { it.isDirectory }

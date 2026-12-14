@@ -125,15 +125,10 @@ class MusicRepository @Inject constructor(
             .forEach { offlineLibrary.remove(it.id) }
     }
 
-    // IDs que sabemos que son transmisiones en directo (salen de la búsqueda de directos).
     private val liveVideoIds: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     fun isLiveVideo(videoId: String): Boolean = videoId in liveVideoIds
 
-    /**
-     * Si [text] es un enlace de YouTube (watch?v=, youtu.be/, /live/, /shorts/), devuelve ese
-     * vídeo o directo como canción. null si no es un enlace o no se pudo leer.
-     */
     suspend fun resolveVideoLink(text: String): Song? {
         val id = VideoLinkRegex.find(text.trim())?.groupValues?.get(1) ?: return null
         val song = streamExtractor.getVideoAsSong(id) ?: return null
@@ -171,7 +166,6 @@ class MusicRepository @Inject constructor(
             return it.url
         }
 
-        // Los directos no tienen formatos de audio sueltos: van directo por HLS.
         if (videoId in liveVideoIds) {
             resolveLiveStream(videoId, cacheKey)?.let { return it }
         }
@@ -196,7 +190,6 @@ class MusicRepository @Inject constructor(
             }
             return fresh
         }
-        // Último recurso: puede ser un directo que la app no conocía (p. ej. guardado en el historial).
         resolveLiveStream(videoId, cacheKey)?.let { return it }
         return synchronized(streamCacheLock) {
             if (qualityOverride == null) lastKnownStreamUrl[videoId] else null
@@ -278,7 +271,6 @@ class MusicRepository @Inject constructor(
 
 
     suspend fun getRadioSongs(seedArtist: String, exclude: Set<String> = emptySet()): List<Song> {
-        // Todo en paralelo: antes cada artista relacionado se pedía uno tras otro.
         val (ownSongs, relatedSongs) = kotlinx.coroutines.coroutineScope {
             val own = async { requestOrNull { getArtistSongs(seedArtist) }.orEmpty() }
             val relatedJob = async {

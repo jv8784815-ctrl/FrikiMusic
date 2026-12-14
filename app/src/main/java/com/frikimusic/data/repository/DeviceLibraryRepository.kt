@@ -59,7 +59,6 @@ data class DeviceAudioTrack(
     val embeddedArtworkUri: String? = null,
     val lyricsUri: String? = null,
     val resolvedArtworkUri: String? = null,
-    /** Códec y nivel de calidad (bronce, plata, oro o diamante). */
     val quality: AudioQuality? = null,
 ) {
      
@@ -215,7 +214,6 @@ class DeviceLibraryRepository @Inject constructor(
         val unindexedSelection = "$selection AND ${MediaStore.Files.FileColumns.MEDIA_TYPE} = ${MediaStore.Files.FileColumns.MEDIA_TYPE_NONE} AND ($extraNames)"
         val sources = listOf(
             Triple(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, selection, projection),
-            // Formatos que Android no clasificó como audio (por ejemplo, .opus en algunos teléfonos).
             Triple(MediaStore.Files.getContentUri("external"), unindexedSelection, filesProjection),
         )
         for ((baseUri, sourceSelection, sourceProjection) in sources) runCatching {
@@ -308,10 +306,6 @@ class DeviceLibraryRepository @Inject constructor(
             ?.also { qualityCache[key] = it }
     }
 
-    /**
-     * Con una carpeta elegida, recorre sus archivos y añade los formatos (opus, flac, ogg…) que
-     * Android no devolvió en su biblioteca de audio.
-     */
     private fun scanUnindexedFolderFiles(known: Set<String>, lyricsSidecars: Map<String, String>): List<DeviceAudioTrack> {
         val treeUri = preferences.getString(KEY_TREE_URI, null)?.let(Uri::parse) ?: return emptyList()
         if (_useWholeDevice.value) return emptyList()
@@ -375,7 +369,6 @@ class DeviceLibraryRepository @Inject constructor(
         return found
     }
 
-    /** Fetches missing device-song lyrics and artwork once online and keeps them in app storage. */
     fun ensureOnlineMetadata(track: DeviceAudioTrack) {
         if (queueOnlineMetadata(track)) retryPendingMetadata()
     }
@@ -769,7 +762,6 @@ class DeviceLibraryRepository @Inject constructor(
         const val KEY_FOLDER_PATH = "device_folder_path"
         const val KEY_TREE_URI = "device_tree_uri"
         const val KEY_USE_ALL = "device_use_whole_device"
-        /** Formatos que se buscan además de lo que Android ya clasifica como audio. */
         val EXTRA_EXTENSIONS = listOf("opus", "ogg", "oga", "flac", "wav", "m4a", "aac", "mka", "mp3", "weba")
         const val MAX_COVER_BYTES = 20L * 1024L * 1024L
         const val KEY_LYRICS_MISS_PREFIX = "lyrics_miss_"

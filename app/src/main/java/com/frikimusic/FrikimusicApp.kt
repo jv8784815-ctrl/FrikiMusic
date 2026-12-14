@@ -49,8 +49,6 @@ class FrikimusicApp : Application(), SingletonImageLoader.Factory {
         }
         startCanvasPolicy.start(applicationScope)
         YtEngineSession.initialize(this)
-        // Precalienta visitorData en segundo plano para que la primera búsqueda / perfil de
-        // artista no tengan que esperarlo.
         applicationScope.launch {
             runCatching { musicRepositoryProvider.get().prepareForSearch() }
         }

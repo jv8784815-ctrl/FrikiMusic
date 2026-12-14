@@ -209,10 +209,8 @@ class SearchViewModel @Inject constructor(
                 }
             }
 
-            // Estaciones / transmisiones en directo (no bloquea: aparecen cuando llegan).
             val liveJob = launch {
                 try {
-                    // Un enlace de YouTube pegado en el buscador: se muestra tal cual (directo o vídeo).
                     val link = repository.resolveVideoLink(query)
                     live = if (link != null) {
                         listOf(link)

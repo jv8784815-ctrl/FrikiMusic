@@ -30,15 +30,6 @@ import java.time.YearMonth
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Canción del mes dentro del Wrapped.
- *
- * - [prefetchIfDue] guarda el audio de la canción más escuchada el último día del mes
- *   (un día antes de que salga el Wrapped).
- * - [ensureCached] lo descarga al momento si todavía no está (modo prueba, o si la canción
- *   cambió desde la precarga).
- * - [play] / [pause] / [stop] la reproducen con fundido, aparte del reproductor principal.
- */
 @Singleton
 class WrappedSongPreview @Inject constructor(
     @ApplicationContext context: Context,
@@ -65,7 +56,6 @@ class WrappedSongPreview @Inject constructor(
 
     fun isCached(songId: String): Boolean = fileFor(songId).let { it.exists() && it.length() > 0L }
 
-    /** Última noche del mes: deja lista la canción más escuchada para cuando salga el Wrapped. */
     suspend fun prefetchIfDue() {
         val today = LocalDate.now()
         if (today.isBefore(YearMonth.from(today).atEndOfMonth())) return
@@ -73,7 +63,6 @@ class WrappedSongPreview @Inject constructor(
         if (ensureCached(top)) trim(keepId = top.songId)
     }
 
-    /** Descarga la canción si no está guardada. Devuelve true si ya se puede reproducir. */
     suspend fun ensureCached(song: WrappedSong): Boolean = withContext(Dispatchers.IO) {
         if (song.songId.startsWith("demo_")) return@withContext false
         if (isCached(song.songId)) return@withContext true
@@ -131,8 +120,6 @@ class WrappedSongPreview @Inject constructor(
         directory.listFiles()?.forEach { if (it.name != keep) it.delete() }
     }
 
-    // ───────────── Reproducción (hilo principal) ─────────────
-
     private fun createPlayer(): ExoPlayer = ExoPlayer.Builder(appContext).build().also { created ->
         created.volume = 0f
         created.repeatMode = Player.REPEAT_MODE_ONE
@@ -145,7 +132,6 @@ class WrappedSongPreview @Inject constructor(
                 if (playbackState == Player.STATE_READY && !highlightApplied) {
                     highlightApplied = true
                     val duration = created.duration
-                    // Arranca en la parte fuerte de la canción, no en la intro.
                     if (duration > 60_000L) created.seekTo((duration * 0.3f).toLong())
                 }
             }

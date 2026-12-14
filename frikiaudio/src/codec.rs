@@ -1,6 +1,3 @@
-//! Decodificadores: Opus (libopus en Rust) y AAC-LC / MP3 / FLAC (Symphonia).
-//! Entrada: paquetes comprimidos tal como los entrega ExoPlayer. Salida: f32 intercalado.
-
 use symphonia_core::audio::SampleBuffer;
 use symphonia_core::codecs::{
     CodecParameters, Decoder as SymDecoder, DecoderOptions, CODEC_TYPE_AAC, CODEC_TYPE_FLAC,
@@ -13,7 +10,7 @@ use unsafe_libopus::{
     OPUS_RESET_STATE,
 };
 
-const OPUS_MAX_FRAME: usize = 5760; // 120 ms a 48 kHz
+const OPUS_MAX_FRAME: usize = 5760;
 
 enum Inner {
     Opus(OpusDec),
@@ -26,7 +23,6 @@ struct OpusDec {
     gain: f32,
 }
 
-// El decodificador de Opus solo se usa desde un hilo a la vez (lo protege el Mutex del llamador).
 unsafe impl Send for OpusDec {}
 
 impl Drop for OpusDec {
@@ -50,7 +46,6 @@ pub struct Decoder {
     pub name: &'static str,
 }
 
-/// Tipo de objeto de audio de un AudioSpecificConfig (2 = AAC-LC).
 fn aac_object_type(asc: &[u8]) -> Option<u8> {
     let b = *asc.first()?;
     let aot = b >> 3;
@@ -63,7 +58,6 @@ fn aac_object_type(asc: &[u8]) -> Option<u8> {
 }
 
 impl Decoder {
-    /// Devuelve `Err` si el formato no está soportado; el llamador cae entonces al decodificador de Android.
     pub fn new(mime: &str, sample_rate: u32, channels: u32, init: &[Vec<u8>]) -> Result<Self, String> {
         let m = mime.to_ascii_lowercase();
         match m.as_str() {
@@ -154,7 +148,6 @@ impl Decoder {
         })
     }
 
-    /// Decodifica un paquete y añade las muestras f32 intercaladas al final de `out`.
     pub fn decode(&mut self, packet: &[u8], out: &mut Vec<f32>) -> Result<(), String> {
         let start = out.len();
         match &mut self.inner {
@@ -202,7 +195,6 @@ impl Decoder {
                 out.extend_from_slice(buf.samples());
             }
         }
-        // Descarte inicial (pre-skip de Opus o pre-roll tras un salto).
         if self.skip_frames > 0 {
             let produced = (out.len() - start) / self.channels.max(1);
             let drop = produced.min(self.skip_frames);
@@ -212,7 +204,6 @@ impl Decoder {
         Ok(())
     }
 
-    /// Tras un salto en la pista. `skip_frames` son los frames de salida a descartar al reanudar.
     pub fn reset(&mut self, skip_frames: usize) {
         match &mut self.inner {
             Inner::Opus(o) => unsafe {

@@ -58,6 +58,9 @@ fun CanvasArtworkPlayer(
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
     resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+    visible: Boolean = true,
+    fadeMillis: Int = 300,
+    onFirstFrame: () -> Unit = {},
 ) {
     val provider = source ?: return
     val context = LocalContext.current
@@ -210,9 +213,13 @@ fun CanvasArtworkPlayer(
         }
     }
 
+    val firstFrameCallback by rememberUpdatedState(onFirstFrame)
+    LaunchedEffect(frameAvailable) {
+        if (frameAvailable) firstFrameCallback()
+    }
     val opacity by animateFloatAsState(
-        targetValue = if (frameAvailable) 1f else 0f,
-        animationSpec = tween(durationMillis = 300),
+        targetValue = if (frameAvailable && visible) 1f else 0f,
+        animationSpec = tween(durationMillis = fadeMillis),
         label = "canvasAlpha",
     )
     AndroidView(

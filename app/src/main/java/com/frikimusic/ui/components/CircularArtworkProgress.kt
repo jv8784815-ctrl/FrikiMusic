@@ -219,7 +219,6 @@ fun CircularWavyArtworkProgress(
     strokeWidth: Dp = 5.dp,
     gap: Dp = 14.dp,
     wavePeriodMillis: Int = 4000,
-    /** Dibuja también el riel (parte no recorrida) ondulado, para que la onda se vea desde el primer segundo. */
     wavyTrack: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -289,7 +288,6 @@ fun CircularWavyArtworkProgress(
             val ampPx = strokePx / 2f
             val wavelengthPx = strokePx * 6f
             val circumference = RingTwoPi * radius
-            // Número entero de ondas: la onda cierra sin salto en la costura de arriba.
             val wavesAroundRing = round(circumference / wavelengthPx).coerceAtLeast(1f)
 
             fun wavePath(endFraction: Float): Path {

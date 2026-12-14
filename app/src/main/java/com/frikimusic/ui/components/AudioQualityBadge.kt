@@ -80,10 +80,6 @@ private fun QualityUpgradingLabel(modifier: Modifier, compact: Boolean) {
     }
 }
 
-/**
- * Color de la carátula que suena. El reproductor lo actualiza; las insignias lo leen para teñir a Teto.
- * Si nadie lo fijó, se usa el color primario del tema.
- */
 object QualityAccent {
     var color by mutableStateOf(Color.Unspecified)
 }
@@ -95,10 +91,6 @@ private fun QualityTier.imageRes(): Int = when (this) {
     QualityTier.DIAMOND -> R.drawable.quality_diamond
 }
 
-/**
- * Pasa la imagen a grises (se conservan las facetas del diamante, el brillo del oro, etc.) y la
- * multiplica por el color de la carátula, normalizado para que siempre quede luminoso.
- */
 private fun tetoTintFilter(accent: Color): ColorFilter {
     val peak = maxOf(accent.red, accent.green, accent.blue).coerceAtLeast(0.2f)
     val k = 1.2f / peak
@@ -120,7 +112,6 @@ private fun tetoTintFilter(accent: Color): ColorFilter {
     )
 }
 
-/** Teto del nivel de calidad (bronce, plata, oro o diamante) teñido con [accent]. */
 @Composable
 fun QualityTeto(
     tier: QualityTier,

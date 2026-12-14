@@ -1,6 +1,3 @@
--- FrikiMusic social layer. Additive migration for the existing public tables
--- listed in the supplied schema. The existing room relay is not used here.
-
 create table if not exists public.friki_auth_handles (
     user_id uuid primary key references auth.users(id) on delete cascade,
     handle text not null unique,

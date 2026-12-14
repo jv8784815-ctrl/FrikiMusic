@@ -37,11 +37,9 @@ class ArtistCountryRepository @Inject constructor(
         .build()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    // MusicBrainz pide como máximo 1 petición por segundo: una sola puerta para resolve y prefetch.
     private val gate = Mutex()
     private var prefetchJob: Job? = null
 
-    /** Busca en segundo plano los países que falten y los deja en caché, para que Wrapped ya los tenga. */
     fun prefetch(names: List<String>) {
         val pending = names.distinct().filterNot { preferences.contains(key(it)) }
         if (pending.isEmpty()) return

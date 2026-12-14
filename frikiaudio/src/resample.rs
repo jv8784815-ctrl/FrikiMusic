@@ -1,5 +1,3 @@
-//! Remuestreo de calidad alta (sinc con ventana Blackman-Harris) en streaming, solo estéreo.
-
 use rubato::{
     Resampler, SincFixedIn, SincInterpolationParameters, SincInterpolationType, WindowFunction,
 };
@@ -27,13 +25,11 @@ impl StreamResampler {
         Ok(StreamResampler { inner, pending: [Vec::new(), Vec::new()], ratio })
     }
 
-    /// Cota superior de cuántos frames de salida puede producir `push` con `in_frames` de entrada.
     pub fn max_output_for(&self, in_frames: usize) -> usize {
         let chunks = (self.pending[0].len() + in_frames) / CHUNK + 1;
         (chunks as f64 * (CHUNK as f64 * self.ratio + 2.0)).ceil() as usize
     }
 
-    /// Entrada y salida estéreo intercaladas. Añade la salida al final de `out`.
     pub fn push(&mut self, interleaved: &[f32], out: &mut Vec<f32>) -> Result<(), String> {
         for f in interleaved.chunks_exact(2) {
             self.pending[0].push(f[0]);
@@ -55,7 +51,6 @@ impl StreamResampler {
         }
     }
 
-    /// Vacía lo que queda en el remuestreador al final de la pista.
     pub fn finish(&mut self, out: &mut Vec<f32>) -> Result<(), String> {
         if self.pending[0].is_empty() {
             return Ok(());
@@ -107,8 +102,7 @@ mod tests {
         let frames = out.len() / 2;
         assert!((frames as i64 - 48_000).abs() < 1200, "frames={frames}");
 
-        // Ajuste por mínimos cuadrados de un seno de 1 kHz sobre un tramo estable.
-        let (a, b) = (8000usize, 8000usize + 24_000); // 500 ciclos exactos
+        let (a, b) = (8000usize, 8000usize + 24_000);
         let (mut sc, mut ss, mut cc, mut sn, mut cn, mut ee) = (0.0f64, 0.0, 0.0, 0.0, 0.0, 0.0);
         for n in a..b {
             let t = 2.0 * std::f64::consts::PI * 1000.0 * n as f64 / 48_000.0;

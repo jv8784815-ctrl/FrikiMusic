@@ -29,12 +29,6 @@ import kotlin.math.sin
 private const val BadgeLobes = 8
 private const val BadgeAmplitude = 0.085f
 
-/**
- * Insignia de "artista verificado": sello festoneado con una palomita.
- *
- * Al aparecer hace un "pop" con rebote y un pequeño giro. Si [animate] es false se dibuja
- * directamente en su estado final (útil para listas o títulos pequeños).
- */
 @Composable
 fun VerifiedBadge(
     modifier: Modifier = Modifier,
@@ -50,7 +44,6 @@ fun VerifiedBadge(
     if (animate) {
         LaunchedEffect(Unit) {
             delay(delayMillis.toLong())
-            // Pop con rebote + giro que se asienta
             launch { scale.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessLow)) }
             rotation.animateTo(0f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessLow))
         }

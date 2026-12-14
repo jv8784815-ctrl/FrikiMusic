@@ -51,25 +51,15 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Para que la intro corra una sola vez por proceso (no se repite al rotar la pantalla). */
 object StartupIntroGate {
     @Volatile
     var consumed = false
 }
 
-/**
- * Datos de la animación en arreglos planos (sin objetos por estrella) para que dibujar ~400
- * estrellas por cuadro no genere basura.
- *
- * Los destinos salen de muestrear el logo REAL de la app, así que si cambias el ícono la intro
- * dibuja el logo nuevo sin tocar nada.
- */
 private class StarField(
     val count: Int,
-    // Destino en píxeles del logo recortado, relativo a su centro.
     val tx: FloatArray,
     val ty: FloatArray,
-    // Origen: ángulo y fracción del radio de pantalla.
     val startAngle: FloatArray,
     val startRadius: FloatArray,
     val delay: FloatArray,
@@ -103,7 +93,6 @@ private fun buildStarField(context: Context): StarField? {
     src.getPixels(px, 0, w, 0, 0, w, h)
     src.recycle()
 
-    // Cobertura 0..1: sirve tanto si el ícono es oscuro sobre blanco como sobre transparente.
     val cov = FloatArray(w * h)
     var minX = w; var minY = h; var maxX = -1; var maxY = -1
     for (y in 0 until h) for (x in 0 until w) {
@@ -126,7 +115,6 @@ private fun buildStarField(context: Context): StarField? {
     val lw = maxX - minX + 1
     val lh = maxY - minY + 1
 
-    // Logo en blanco con alfa = cobertura; después se tiñe con el color del tema.
     val mask = IntArray(lw * lh)
     for (y in 0 until lh) for (x in 0 until lw) {
         val a = (cov[(y + minY) * w + (x + minX)] * 255f).toInt().coerceIn(0, 255)
@@ -134,7 +122,6 @@ private fun buildStarField(context: Context): StarField? {
     }
     val logoBmp = Bitmap.createBitmap(mask, lw, lh, Bitmap.Config.ARGB_8888)
 
-    // Estrellas repartidas con distancia mínima (se ve como constelación, no como ruido).
     val rnd = Random(7)
     val minDist = max(lw, lh) * 0.034f
     val maxStars = 420
@@ -158,22 +145,18 @@ private fun buildStarField(context: Context): StarField? {
     val tx = FloatArray(n) { xs[it] - lw / 2f }
     val ty = FloatArray(n) { ys[it] - lh / 2f }
 
-    // Orígenes distintos en cada arranque; el logo final siempre es el mismo.
     val live = Random(System.nanoTime())
     val startAngle = FloatArray(n) { live.nextFloat() * (2f * PI.toFloat()) }
     val startRadius = FloatArray(n) { 0.55f + live.nextFloat() * 0.6f }
-    // Las estrellas más cercanas al centro llegan primero: el logo "cuaja" desde adentro.
     val delay = FloatArray(n) { i ->
         val d = hypot(tx[i], ty[i]) / (max(lw, lh) * 0.6f)
         (0.02f + d.coerceIn(0f, 1f) * 0.10f + live.nextFloat() * 0.10f)
     }
-    // Giro casi siempre en el mismo sentido: se siente como un remolino y no como un enjambre.
     val swirl = FloatArray(n) { 0.35f + live.nextFloat() * 0.75f }
     val size = FloatArray(n) { 0.9f + live.nextFloat() * live.nextFloat() * 2.4f }
     val phase = FloatArray(n) { live.nextFloat() * 6.2832f }
     val warmth = FloatArray(n) { live.nextFloat() }
 
-    // Uniones: cada estrella se enlaza con hasta 2 vecinas cercanas.
     val link = ArrayList<Int>()
     val reach = minDist * 1.6f
     for (i in 0 until n) {
@@ -204,11 +187,6 @@ private fun buildStarField(context: Context): StarField? {
     )
 }
 
-/**
- * Intro de arranque: puntos de luz entran girando desde los bordes, se enlazan entre sí como una
- * constelación y se funden en el logo de FrikiMusic. Toca la pantalla para saltarla.
- * Se puede desactivar en Ajustes > Apariencia > Animación de inicio.
- */
 @Composable
 fun StarLogoIntro(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -260,7 +238,6 @@ fun StarLogoIntro(onFinished: () -> Unit, modifier: Modifier = Modifier) {
             val fill = smooth((p - 0.74f) / 0.22f)
             val linkAlpha = smooth((p - 0.50f) / 0.26f) * (1f - fill)
 
-            // Estrellas de fondo: solo titilan y se apagan cuando aparece el logo.
             for (i in f.ambientX.indices) {
                 val tw = 0.5f + 0.5f * sin(f.ambientPhase[i] + p * 14f)
                 val a = intro * tw * 0.35f * (1f - fill)
@@ -273,7 +250,6 @@ fun StarLogoIntro(onFinished: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
 
-            // Brillo detrás del logo.
             val glow = smooth((p - 0.55f) / 0.35f) * (0.55f + 0.45f * sin(p * 9f)) * 0.5f
             if (glow > 0.01f) {
                 drawCircle(
@@ -325,7 +301,6 @@ fun StarLogoIntro(onFinished: () -> Unit, modifier: Modifier = Modifier) {
                 val color = lerp(accent, ink, f.warmth[i] * 0.6f)
                 val r = f.size[i] * dp1 * (1f - 0.55f * fill)
 
-                // Estela corta mientras viaja.
                 if (u in 0.001f..0.97f) {
                     val e0 = max(0f, e - 0.075f)
                     drawLine(
@@ -344,7 +319,6 @@ fun StarLogoIntro(onFinished: () -> Unit, modifier: Modifier = Modifier) {
                 drawCircle(color.copy(alpha = a), radius = r, center = Offset(x, y))
             }
 
-            // Uniones entre estrellas que ya llegaron.
             if (linkAlpha > 0.01f) {
                 var k = 0
                 while (k < f.links.size) {
@@ -363,7 +337,6 @@ fun StarLogoIntro(onFinished: () -> Unit, modifier: Modifier = Modifier) {
                 }
             }
 
-            // Logo sólido que se funde sobre la constelación.
             if (fill > 0.001f) {
                 val sc = 0.94f + 0.06f * fill
                 scale(sc, sc, pivot = Offset(cx, cy)) {
@@ -380,7 +353,6 @@ fun StarLogoIntro(onFinished: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
 
-        // El logo va centrado al 44% de la altura; el texto queda justo debajo.
         val logoBottom = maxHeight * 0.44f + minOf(maxHeight * 0.28f, maxWidth * 0.50f) / 2f
         Text(
             text = "FRIKIMUSIC",

@@ -55,10 +55,17 @@ class WrappedViewModel @Inject constructor(
     private val _year = MutableStateFlow<YearData?>(null)
     val year: StateFlow<YearData?> = _year.asStateFlow()
 
-    /** En enero todavía se muestra el año que acaba de terminar. */
     private fun wrappedYear(): Int = LocalDate.now().let { if (it.monthValue == 1) it.year - 1 else it.year }
 
+    private fun yearAvailable(): Boolean = LocalDate.now().monthValue == 12
+
+    private fun viewableMonths(): List<String> {
+        val allowed = setOf(repository.currentKey(), repository.previousKey())
+        return repository.availableMonths().filter { it in allowed && !it.endsWith("-12") }
+    }
+
     fun openYear(test: Boolean = false) {
+        if (!test && !yearAvailable()) return
         viewModelScope.launch { loadYear(test) }
     }
 
@@ -86,7 +93,6 @@ class WrappedViewModel @Inject constructor(
         return data.copy(topArtists = artists, genres = top, age = age)
     }
 
-    /** Solo para el botón de prueba cuando aún no hay historial. */
     private fun sampleYear(y: Int): YearData {
         val start = LocalDate.of(y, 1, 1).atStartOfDay(ZoneId.systemDefault()).toInstant()
         val months = (1..12).map { m ->
@@ -109,10 +115,9 @@ class WrappedViewModel @Inject constructor(
         viewModelScope.launch {
             delay(8_000)
             runCatching { preview.prefetchIfDue() }
-            // Países de los artistas de los últimos meses, para que Wrapped ya los traiga cargados.
             runCatching {
                 val names = withContext(Dispatchers.Default) {
-                    repository.availableMonths().take(3)
+                    viewableMonths()
                         .mapNotNull { repository.load(it) }
                         .flatMap { repository.artistNames(it) }
                 }
@@ -125,10 +130,9 @@ class WrappedViewModel @Inject constructor(
         if (checkedThisSession) return
         checkedThisSession = true
         viewModelScope.launch {
-            // En diciembre el resumen anual sale solo, una vez.
             val today = LocalDate.now()
             val yearKey = "shown_${today.year}"
-            if (today.monthValue == 12 && !yearPrefs.getBoolean(yearKey, false) && loadYear(test = false)) {
+            if (yearAvailable() && !yearPrefs.getBoolean(yearKey, false) && loadYear(test = false)) {
                 yearPrefs.edit().putBoolean(yearKey, true).apply()
                 return@launch
             }
@@ -144,7 +148,7 @@ class WrappedViewModel @Inject constructor(
 
     fun refreshMonths() {
         viewModelScope.launch {
-            _months.value = withContext(Dispatchers.Default) { repository.availableMonths() }
+            _months.value = withContext(Dispatchers.Default) { viewableMonths() }
         }
     }
 

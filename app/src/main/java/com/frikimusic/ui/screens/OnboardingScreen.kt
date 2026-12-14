@@ -154,10 +154,6 @@ fun OnboardingScreen(
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// 1) Intro
-// ---------------------------------------------------------------------------------------
-
 @Composable
 private fun OnboardingIntroStep(onContinue: () -> Unit) {
     var revealed by remember { mutableStateOf(false) }
@@ -173,7 +169,6 @@ private fun OnboardingIntroStep(onContinue: () -> Unit) {
                 .fillMaxWidth()
                 .align(Alignment.TopCenter),
         )
-        // Desvanece la parte baja del vinilo hacia el texto
         Box(
             Modifier
                 .fillMaxSize()
@@ -253,10 +248,6 @@ private fun OnboardingIntroStep(onContinue: () -> Unit) {
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// 2) Conectar cuentas
-// ---------------------------------------------------------------------------------------
-
 @Composable
 private fun OnboardingWelcomeStep(
     spotifyConnected: Boolean,
@@ -275,7 +266,6 @@ private fun OnboardingWelcomeStep(
     val count = (if (spotifyConnected) 1 else 0) + (if (youTubeConnected) 1 else 0) + (if (deviceConnected) 1 else 0)
 
     Box(Modifier.fillMaxSize()) {
-        // Vinilo decorativo que asoma por la esquina y gira muy despacio
         PremiumVinylDisc(
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -359,7 +349,6 @@ private fun OnboardingWelcomeStep(
             )
         }
 
-        // Barra inferior fija
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -559,10 +548,6 @@ private fun CheckBadge() {
         Icon(Icons.Filled.Check, contentDescription = "Conectado", tint = Premium.Success, modifier = Modifier.size(20.dp))
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// 3) Nombre
-// ---------------------------------------------------------------------------------------
 
 @Composable
 private fun OnboardingNameStep(viewModel: OnboardingViewModel, onFinished: () -> Unit) {

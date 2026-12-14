@@ -5,7 +5,6 @@
 
 -keep class com.frikimusic.data.model.** { *; }
 -keep class com.frikimusic.data.remote.** { *; }
-# Friki Auth and social DTOs are read reflectively by Gson in release builds.
 -keep class com.frikimusic.data.social.** { *; }
 -keep class com.frikimusic.data.share.** { *; }
 -keepclassmembers class * {
@@ -55,5 +54,4 @@
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 
-# Motor de audio de alta calidad (Rust): JNI busca estos métodos por nombre.
 -keep class com.frikimusic.player.rust.RustAudioNative { *; }

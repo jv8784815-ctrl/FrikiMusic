@@ -29,7 +29,6 @@ class YearLedgerRepository @Inject constructor(
     private val folder = File(context.filesDir, "wrapped_ledger")
     private val zone: ZoneId get() = ZoneId.systemDefault()
 
-    // Una sola cola: así nunca hay dos escrituras a la vez.
     private val queue = Channel<() -> Unit>(Channel.UNLIMITED)
 
     init {
@@ -58,7 +57,6 @@ class YearLedgerRepository @Inject constructor(
         }
     }
 
-    /** Suma segundos a una escucha ya registrada (progreso en vivo). */
     fun addSeconds(event: PlayEvent, deltaSeconds: Int) {
         queue.trySend {
             val ym = monthOf(event.playedAtMillis)
@@ -68,7 +66,6 @@ class YearLedgerRepository @Inject constructor(
         }
     }
 
-    /** Primera vez: rellena con el historial y con los resúmenes mensuales ya archivados. */
     fun backfill(events: List<PlayEvent>) {
         queue.trySend {
             val done = File(folder, "backfill_done")
@@ -82,7 +79,6 @@ class YearLedgerRepository @Inject constructor(
                     runCatching {
                         val ym = YearMonth.parse(key.removePrefix("month_"))
                         val old = gson.fromJson(json as String, WrappedData::class.java)
-                        // Si el historial ya recortó ese mes, el archivo tiene más datos.
                         if (old.totalPlays > (months[ym]?.plays ?: 0)) months[ym] = fromArchive(old)
                     }
                 }
@@ -102,7 +98,6 @@ class YearLedgerRepository @Inject constructor(
         }
         d.hourSeconds.take(24).forEachIndexed { i, v -> l.hours[i] = v }
         d.weekdaySeconds.take(7).forEachIndexed { i, v -> l.weekdays[i] = v }
-        // Del archivo solo sabemos cuántos días hubo, no cuáles.
         val first = YearMonth.of(d.year, d.month).atDay(1).toEpochDay()
         repeat(d.activeDays) { l.days += first + it }
     }

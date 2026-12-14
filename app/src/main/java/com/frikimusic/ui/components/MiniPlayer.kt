@@ -284,14 +284,11 @@ fun MiniPlayer(
                 .padding(start = 9.dp, end = 11.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Aro "wave" siempre activo (igual que la barra de reproducción Wavy), también en
-            // vidrio líquido: ondula mientras suena y se congela al pausar.
             val onGlass = useLiquidGlass || useSoftwareGlass
             val ringPrimary = MaterialTheme.colorScheme.primary
             CircularWavyArtworkProgress(
                 progress = progress,
                 isPlaying = isPlaying,
-                // Sobre vidrio / portada el primario se pierde: se aclara y el riel va en blanco.
                 activeColor = when {
                     useExpandedCover -> Color.White
                     onGlass -> lerp(ringPrimary, Color.White, 0.35f)
@@ -358,7 +355,6 @@ fun MiniPlayer(
 
             val cookie = MaterialShapes.Cookie7Sided.toShape()
             if (isLoading) {
-                // Sin recorte: recortar una cookie que gira deformaba los bordes.
                 Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                     CargaCookie(MaterialTheme.colorScheme.primary, Modifier.size(34.dp))
                 }

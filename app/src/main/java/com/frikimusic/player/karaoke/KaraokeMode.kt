@@ -19,18 +19,12 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/**
- * Estado global del modo karaoke. Lo leen los motores de audio (Rust y estándar) en cada bloque de
- * audio y lo cambia la interfaz del reproductor. Se mantiene al cambiar de canción, pero no se
- * guarda: al abrir la app vuelve a estar apagado.
- */
 object KaraokeMode {
     private val _enabled = MutableStateFlow(false)
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
     private val _available = MutableStateFlow(true)
 
-    /** false cuando la pista actual no es estéreo (en mono no hay voz central que quitar). */
     val available: StateFlow<Boolean> = _available.asStateFlow()
 
     internal val isEnabled: Boolean get() = _enabled.value
@@ -46,12 +40,6 @@ object KaraokeMode {
     }
 }
 
-/**
- * Cancela el canal central de la mezcla estéreo. Esto elimina con más fuerza una voz principal
- * centrada que el filtrado por banda, aunque también puede quitar instrumentos centrados y no
- * cancela las voces que tengan paneo o reverberación estéreo. Al encender o apagar el efecto se
- * hace un fundido de 0,2 s para que no suene un corte.
- */
 internal class VocalRemoverDsp {
     private var sampleRate = 0
     private var mix = 0f
@@ -68,13 +56,8 @@ internal class VocalRemoverDsp {
         mix = if (KaraokeMode.isEnabled) 1f else 0f
     }
 
-    /** true si no hay nada que procesar: efecto apagado y fundido terminado. */
     fun isIdle(): Boolean = !KaraokeMode.isEnabled && mix == 0f
 
-    /**
-     * Procesa [bytes] bytes de PCM estéreo (16 bits o float, little endian) desde [src] a [dst]
-     * sin modificar la posición de ninguno de los dos.
-     */
     fun process(src: ByteBuffer, srcOffset: Int, dst: ByteBuffer, dstOffset: Int, bytes: Int, isFloat: Boolean) {
         val input = src.duplicate().order(ByteOrder.LITTLE_ENDIAN)
         val output = dst.duplicate().order(ByteOrder.LITTLE_ENDIAN)
@@ -107,12 +90,10 @@ internal class VocalRemoverDsp {
             inPos += stride
             outPos += stride
         }
-        // Si sobran bytes (no debería pasar con estéreo), se copian sin tocar.
         for (k in frames * stride until bytes) output.put(outPos++, input.get(inPos++))
     }
 }
 
-/** Procesador para el motor estándar (DefaultAudioSink). El motor Rust usa [VocalRemoverDsp] directamente. */
 @UnstableApi
 class KaraokeAudioProcessor : BaseAudioProcessor() {
     private val dsp = VocalRemoverDsp()
@@ -149,7 +130,6 @@ class KaraokeAudioProcessor : BaseAudioProcessor() {
     }
 }
 
-/** Fábrica del motor estándar con el procesador de karaoke incluido. */
 @UnstableApi
 class KaraokeRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
     override fun buildAudioSink(

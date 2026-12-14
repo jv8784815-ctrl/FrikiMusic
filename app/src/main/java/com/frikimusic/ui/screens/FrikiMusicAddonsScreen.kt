@@ -55,7 +55,7 @@ import com.frikimusic.data.repository.FrikiMusicAddon
 import com.frikimusic.ui.components.LocalBottomBarInset
 import com.frikimusic.ui.viewmodel.FrikiMusicAddonsViewModel
 
-private data class PendingInstall(val url: String, val expectedId: String?)
+private data class PendingInstall(val url: String)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,8 +65,6 @@ internal fun FrikiMusicAddonsScreen(
     viewModel: FrikiMusicAddonsViewModel = hiltViewModel(),
 ) {
     val addons by viewModel.addons.collectAsStateWithLifecycle()
-    val catalog by viewModel.catalog.collectAsStateWithLifecycle()
-    val isLoadingCatalog by viewModel.isLoadingCatalog.collectAsStateWithLifecycle()
     val isAdding by viewModel.isAdding.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     var endpoint by remember { mutableStateOf("") }
@@ -85,7 +83,7 @@ internal fun FrikiMusicAddonsScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        viewModel.addAddon(request.url, request.expectedId)
+                        viewModel.addAddon(request.url)
                         pending = null
                     },
                 ) { Text("Instalar") }
@@ -140,7 +138,7 @@ internal fun FrikiMusicAddonsScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     )
                     Button(
-                        onClick = { pending = PendingInstall(endpoint.trim(), null) },
+                        onClick = { pending = PendingInstall(endpoint.trim()) },
                         enabled = endpoint.isNotBlank() && !isAdding,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
@@ -165,49 +163,6 @@ internal fun FrikiMusicAddonsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-            }
-
-            SettingsGroupCard(accentColor = accentColor) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Catálogo comunitario", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { viewModel.refreshCatalog() }, enabled = !isLoadingCatalog) { Text("Actualizar") }
-                    }
-                    Text("Extensiones publicadas por desarrolladores independientes. La reproducción se realiza directamente desde el proveedor. La marca de verificado la declara el propio catálogo y no es una auditoría de seguridad.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (isLoadingCatalog && catalog.isEmpty()) CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-                    if (catalog.isEmpty() && !isLoadingCatalog) Text("No se pudo cargar el catálogo o todavía no hay extensiones publicadas. También puedes agregar una URL manualmente.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    catalog.forEach { item ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(item.name, fontWeight = FontWeight.SemiBold)
-                                    if (item.verified) Text("Listado como verificado", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
-                                }
-                                Text("${item.category} · ${item.publisher} · v${item.version}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                if (item.description.isNotBlank()) Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            val installedAddon = addons.firstOrNull { it.id == item.id }
-                            val installed = installedAddon != null
-                            val hasUpdate = installedAddon != null && item.version.isNotBlank() && item.version != installedAddon.version
-                            Button(
-                                onClick = {
-                                    if (installed) viewModel.addAddon(item.baseUrl, item.id)
-                                    else pending = PendingInstall(item.baseUrl, item.id)
-                                },
-                                enabled = item.installable && (!installed || hasUpdate) && !isAdding,
-                            ) {
-                                Text(
-                                    when {
-                                        hasUpdate -> "Actualizar"
-                                        installed -> "Instalado"
-                                        !item.installable -> "Próximamente"
-                                        else -> "Instalar"
-                                    },
-                                )
-                            }
-                        }
-                    }
                 }
             }
 

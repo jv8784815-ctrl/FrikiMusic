@@ -99,11 +99,6 @@ private const val RING_STEP_DEG = 360f / RING_TICKS
 private const val RING_TOUCH_INNER = 0.60f
 private const val RING_BUZZ_GAP_MS = 22L
 
-/**
- * Reproductor "Anillo": la portada vive en el centro de un disco de marcas, como los surcos de un vinilo.
- * El anillo gira una vuelta completa por canción; se arrastra con el dedo para avanzar o retroceder
- * y cada marca que pasa bajo la aguja vibra. Las marcas cercanas a la aguja crecen como bajo una lupa.
- */
 @Composable
 internal fun RingPlayerDesign(
     song: Song,
@@ -167,7 +162,6 @@ internal fun RingPlayerDesign(
         else -> progress
     }
     val fraction = if (duration > 0L) (shownMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
-    // El anillo se interpola entre actualizaciones para que gire suave; con el dedo sigue al instante.
     val smoothFraction = animateFloatAsState(
         targetValue = fraction,
         animationSpec = tween(if (drag != null) 0 else 450, easing = LinearEasing),
@@ -524,7 +518,6 @@ private fun RingDial(
                         if (delta > PI.toFloat()) delta -= 2f * PI.toFloat()
                         if (delta < -PI.toFloat()) delta += 2f * PI.toFloat()
                         lastAngle = angle
-                        // Una vuelta completa del anillo recorre la canción entera.
                         acc = (acc + delta / (2f * PI.toFloat())).coerceIn(0f, 1f)
                         latestDragFraction(acc)
                         val tick = (acc * RING_TICKS).toInt()
@@ -571,8 +564,6 @@ private fun RingDial(
             drawCircle(Color.White.copy(alpha = 0.06f), radius = outer - 40.dp.toPx(), center = c, style = Stroke(1.dp.toPx()))
 
             for (j in 0 until RING_TICKS) {
-                // Las marcas se reparten en sentido antihorario y el anillo gira en horario con el tiempo:
-                // la marca j queda bajo la aguja cuando f * RING_TICKS == j.
                 val angleDeg = -j * RING_STEP_DEG + rotation
                 val rel = ((angleDeg + 180f) % 360f + 360f) % 360f - 180f
                 val lens = exp(-(rel / 14f) * (rel / 14f))
@@ -599,7 +590,6 @@ private fun RingDial(
                 )
             }
 
-            // La aguja, fija arriba.
             val top = c.y - radius
             val needle = Path().apply {
                 moveTo(c.x - 6.dp.toPx(), top + 1.dp.toPx())

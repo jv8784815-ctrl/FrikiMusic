@@ -44,7 +44,6 @@ class LocalPlaylistRepository @Inject constructor(
         return playlist
     }
 
-    /** Crea una playlist ya con canciones (por ejemplo al importar una lista compartida). */
     fun createWithSongs(name: String, songs: List<Song>, announce: Boolean = true): LocalPlaylist {
         val playlist = LocalPlaylist(
             id = UUID.randomUUID().toString(),

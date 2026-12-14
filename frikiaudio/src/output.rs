@@ -1,6 +1,3 @@
-//! Salida de audio. En Android usa Oboe (AAudio) con un flujo f32 estéreo propio;
-//! en el resto de plataformas es un simulacro sin dispositivo para poder probar el motor.
-
 #[cfg(target_os = "android")]
 mod imp {
     use std::sync::Arc;
@@ -52,7 +49,6 @@ mod imp {
         rate: u32,
     }
 
-    // El flujo solo se toca desde el hilo de reproducción, serializado por el Mutex del motor.
     unsafe impl Send for Output {}
 
     fn usage_of(v: i32) -> Usage {
@@ -76,8 +72,6 @@ mod imp {
                 renderer: Renderer::new(shared),
                 scratch: vec![0.0; MAX_CHUNK_FRAMES * 2],
             };
-            // Sin fijar la frecuencia: se abre a la nativa del dispositivo y el remuestreo lo hacemos
-            // nosotros, así el mezclador de Android no vuelve a remuestrear.
             let stream = AudioStreamBuilder::default()
                 .set_performance_mode(PerformanceMode::PowerSaving)
                 .set_sharing_mode(SharingMode::Shared)
@@ -109,7 +103,6 @@ mod imp {
             }
         }
 
-        /// Tira el audio que ya estaba dentro del dispositivo (para que un salto no deje restos).
         pub fn flush_device(&mut self, restart: bool) {
             self.pause();
             let _ = self.stream.flush_with_timeout(Duration::from_millis(100).as_nanos() as i64);

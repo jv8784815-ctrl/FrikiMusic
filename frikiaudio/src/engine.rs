@@ -1,5 +1,3 @@
-//! Motor de salida: cola de audio, mezcla final (volumen y refuerzo), posición y control de reproducción.
-
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::Arc;
@@ -14,7 +12,6 @@ pub const POSITION_NOT_SET: i64 = i64::MIN;
 const RING_SECONDS: usize = 1;
 const FADE_SECONDS: f32 = 0.010;
 
-/// Estado compartido entre el hilo de control y el callback de audio.
 pub struct Shared {
     pub ring: Ring,
     pub playing: AtomicBool,
@@ -75,7 +72,6 @@ fn soft_clip(x: f32) -> f32 {
     }
 }
 
-/// Lado del callback de audio (tiempo real: sin reservas de memoria ni bloqueos).
 pub struct Renderer {
     shared: Arc<Shared>,
     gain: f32,
@@ -92,7 +88,6 @@ impl Renderer {
         &self.shared
     }
 
-    /// Rellena `out` (estéreo intercalado).
     pub fn render(&mut self, out: &mut [f32]) {
         let s = &*self.shared;
         let gen = s.flush_gen.load(Ordering::Acquire);
@@ -108,8 +103,6 @@ impl Renderer {
             return;
         }
         let rate_f = s.out_rate.load(Ordering::Relaxed).max(8000) as f32;
-        // En pausa solo se consume lo necesario para terminar el fundido de salida; el resto
-        // se queda en la cola para cuando se reanude.
         let limit = if want {
             out.len()
         } else {
@@ -132,7 +125,6 @@ impl Renderer {
         let ramp_target = if want { 1.0 } else { 0.0 };
         let coef = 1.0 / (0.010 * rate);
 
-        // Camino exacto: volumen 1, sin refuerzo y sin rampas pendientes => las muestras pasan intactas.
         if self.gain == 1.0 && target_vol == 1.0 && self.ramp == 1.0 && ramp_target == 1.0 {
             return;
         }
@@ -158,7 +150,6 @@ impl Renderer {
     }
 }
 
-/// Lado de control: lo maneja el hilo de reproducción de ExoPlayer.
 pub struct Engine {
     pub shared: Arc<Shared>,
     output: Option<Output>,
@@ -214,14 +205,13 @@ impl Engine {
         self.shared.out_rate.load(Ordering::Relaxed)
     }
 
-    /// Abre (o reabre) el dispositivo de salida si hace falta y deja listo el remuestreador.
     fn ensure_output(&mut self) -> Result<(), String> {
         let reopen = self.shared.needs_reopen.swap(false, Ordering::AcqRel);
         if self.output.is_some() && !reopen {
             return Ok(());
         }
         let was_playing = self.shared.playing.load(Ordering::Relaxed);
-        self.output = None; // cierra el anterior
+        self.output = None;
         let out = Output::open(self.shared.clone(), self.usage, self.content_type)?;
         let rate = out.sample_rate();
         self.shared.out_rate.store(rate, Ordering::Release);
@@ -261,7 +251,6 @@ impl Engine {
         Ok(())
     }
 
-    /// Encola PCM f32 intercalado. Devuelve `Ok(false)` si no cabe todo y hay que reintentar luego.
     pub fn write(&mut self, data: &[f32], pts_us: i64) -> Result<bool, String> {
         self.ensure_output()?;
         self.drain_pending();
@@ -288,7 +277,6 @@ impl Engine {
         self.finished = false;
         self.empty_since = None;
 
-        // Recorte de retardo/relleno del codificador (reproducción sin huecos).
         self.scratch_f.clear();
         self.scratch_f.extend_from_slice(data);
         if self.trim_start > 0 {
@@ -333,7 +321,6 @@ impl Engine {
         self.shared.ring.push(&chunk);
     }
 
-    /// Fin de pista: vacía el remuestreador y descarta el relleno final.
     pub fn finish(&mut self) -> Result<(), String> {
         self.drain_pending();
         if !self.finished {
@@ -402,14 +389,12 @@ impl Engine {
 
     pub fn pause(&mut self) {
         self.shared.playing.store(false, Ordering::Release);
-        // Deja que el callback termine el fundido de salida antes de pausar el dispositivo.
         std::thread::sleep(Duration::from_millis(14));
         if let Some(o) = self.output.as_mut() {
             o.pause();
         }
     }
 
-    /// El siguiente buffer no continúa al anterior: la posición se reancla a su marca de tiempo.
     pub fn mark_discontinuity(&mut self) {
         self.rebase_pending = true;
     }
@@ -432,7 +417,6 @@ impl Engine {
         }
     }
 
-    /// Suelta el dispositivo de audio (se reabre solo al volver a configurar).
     pub fn reset(&mut self) {
         self.shared.playing.store(false, Ordering::Release);
         self.shared.ring.discard_all();

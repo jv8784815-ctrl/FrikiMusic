@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Cuadradito con una "E": la canción tiene contenido explícito. */
 @Composable
 fun ExplicitBadge(modifier: Modifier = Modifier, size: Dp = 15.dp) {
     Box(

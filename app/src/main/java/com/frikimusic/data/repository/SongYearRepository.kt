@@ -19,7 +19,6 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Año de lanzamiento de canciones (iTunes Search, sin clave). Se guarda en caché por songId. */
 @Singleton
 class SongYearRepository @Inject constructor(
     @ApplicationContext context: Context,
@@ -30,7 +29,6 @@ class SongYearRepository @Inject constructor(
         .readTimeout(6, TimeUnit.SECONDS)
         .build()
 
-    /** songId -> año. Solo incluye las canciones cuyo año se encontró. */
     suspend fun yearsFor(songs: List<Tally>): Map<String, Int> = withContext(Dispatchers.IO) {
         coroutineScope {
             songs.filterNot { it.id.startsWith("demo_") }.map { s ->

@@ -15,7 +15,6 @@ private val ScriptsWithoutInterWordSpaces = setOf(
     Character.UnicodeScript.KHMER,
 )
 
-/** Converts both timed and plain provider results into the same line-based player format. */
 internal fun LyricsResult.toDisplayLines(durationSeconds: Int): List<LyricsLine> {
     val timedLines = syncedLyrics.orEmpty()
         .filter { it.text.isNotBlank() || it.words.isNotEmpty() }

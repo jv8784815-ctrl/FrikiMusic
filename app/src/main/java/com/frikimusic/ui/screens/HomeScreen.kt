@@ -548,7 +548,6 @@ fun HomeScreen(
                         }
 
                         if (spotifyAuthenticated && appearance.showSpotifyContent && spotifyHome != null) {
-                            // Spotify puede devolver dos secciones con el mismo título; la clave lleva el índice.
                             itemsIndexed(
                                 items = spotifyHome!!.sections
                                     .filter { appearance.isSpotifySectionVisible(it.title) }

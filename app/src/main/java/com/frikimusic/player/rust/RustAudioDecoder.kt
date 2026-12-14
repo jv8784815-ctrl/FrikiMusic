@@ -14,11 +14,6 @@ import java.nio.ByteOrder
 @UnstableApi
 class RustDecoderException(message: String) : DecoderException(message)
 
-/**
- * Decodifica en Rust los paquetes comprimidos que entrega ExoPlayer y devuelve PCM float de 32 bits.
- * El identificador nativo se crea antes (en el renderizador) para no dejar el hilo del decodificador
- * colgado si el formato no está soportado.
- */
 @UnstableApi
 class RustAudioDecoder(
     private var handle: Long,
@@ -75,7 +70,6 @@ class RustAudioDecoder(
         reset: Boolean,
     ): RustDecoderException? {
         if (reset) {
-            // Con un salto a 0 se descarta el pre-skip de la cabecera; con cualquier otro, el pre-roll.
             val skip = if (!isOpus) 0 else if (inputBuffer.timeUs == 0L) preSkipFrames else seekPreRollFrames
             RustAudioNative.decoderReset(handle, skip)
         }
@@ -108,7 +102,6 @@ class RustAudioDecoder(
     }
 
     private companion object {
-        // SimpleDecoder rellena estos arreglos él mismo con createInputBuffer()/createOutputBuffer().
         @Suppress("UNCHECKED_CAST")
         fun inputBuffers(): Array<DecoderInputBuffer> =
             arrayOfNulls<DecoderInputBuffer>(NUM_BUFFERS) as Array<DecoderInputBuffer>

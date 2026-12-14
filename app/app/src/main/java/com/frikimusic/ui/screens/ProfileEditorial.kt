@@ -47,10 +47,6 @@ internal fun ProfileHairline(modifier: Modifier = Modifier, alpha: Float = 0.10f
     Box(modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.onBackground.copy(alpha = alpha)))
 }
 
-/**
- * La foto de perfil como etiqueta de un disco: surcos finos alrededor, un reflejo que da vueltas muy despacio
- * y un aro del color de acento.
- */
 @Composable
 internal fun ProfileDisc(
     accent: Color,
@@ -118,7 +114,6 @@ internal fun ProfileDisc(
     }
 }
 
-/** Fila de cifras separadas por filetes; los números suben al aparecer. */
 @Composable
 internal fun ProfileStatsRow(stats: List<Pair<String, String>>, modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onBackground
@@ -186,7 +181,6 @@ internal fun ProfileTopRow(
     }
 }
 
-/** Funda de disco con el vinilo asomando por la derecha. */
 @Composable
 internal fun ProfileSleeve(
     title: String,

@@ -13,11 +13,6 @@ import com.frikimusic.player.karaoke.VocalRemoverDsp
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * Salida de audio de ExoPlayer que, en lugar de AudioTrack, entrega el PCM al motor Rust:
- * allí se remuestrea con filtro sinc a la frecuencia nativa del dispositivo y sale por un flujo
- * AAudio de 32 bits float propio.
- */
 @UnstableApi
 class RustAudioSink : AudioSink {
 
@@ -30,7 +25,6 @@ class RustAudioSink : AudioSink {
     private var attributes: AudioAttributes = AudioAttributes.DEFAULT
     private var directScratch: ByteBuffer? = null
 
-    // Modo karaoke: el audio procesado se guarda aquí hasta que el motor lo acepta completo.
     private val karaoke = VocalRemoverDsp()
     private var karaokeScratch: ByteBuffer? = null
     private var karaokePending = false
@@ -51,14 +45,12 @@ class RustAudioSink : AudioSink {
         return h
     }
 
-    /** Refuerzo digital (dB, 0 a 12) usado por la normalización de volumen en lugar de LoudnessEnhancer. */
     fun setBoostDb(db: Float) {
         boostDb = db.coerceIn(0f, 12f)
         val h = handle
         if (h != 0L) RustAudioNative.engineSetBoostDb(h, boostDb)
     }
 
-    /** Descripción de la salida actual (API, frecuencia, formato) para mostrar en la interfaz. */
     fun outputInfo(): String? = handle.takeIf { it != 0L }?.let { RustAudioNative.engineInfo(it) }
 
     override fun setListener(listener: AudioSink.Listener) {
@@ -154,7 +146,6 @@ class RustAudioSink : AudioSink {
         return true
     }
 
-    /** Procesa el bloque una sola vez y lo entrega al motor aunque lo acepte en varias partes. */
     private fun handleKaraokeBuffer(h: Long, buffer: ByteBuffer, presentationTimeUs: Long, remaining: Int): Boolean {
         if (!karaokePending) {
             var scratch = karaokeScratch
@@ -195,12 +186,10 @@ class RustAudioSink : AudioSink {
         return h != 0L && RustAudioNative.engineHasPendingData(h)
     }
 
-    // La velocidad y el tono no se aplican en este motor: ExoPlayer ve siempre 1x.
     override fun setPlaybackParameters(playbackParameters: PlaybackParameters) {}
 
     override fun getPlaybackParameters(): PlaybackParameters = PlaybackParameters.DEFAULT
 
-    // "Recortar silencios" todavía no está implementado en el motor Rust.
     override fun setSkipSilenceEnabled(skipSilenceEnabled: Boolean) {}
 
     override fun getSkipSilenceEnabled(): Boolean = false

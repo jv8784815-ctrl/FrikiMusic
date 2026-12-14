@@ -76,9 +76,6 @@ private fun buildScatter(count: Int): SwapScatter {
 
 private fun swapRamp(x: Float, from: Float, to: Float): Float = ((x - from) / (to - from)).coerceIn(0f, 1f)
 
-// Las tres capas se solapan a propósito: la portada vieja se disuelve en puntos,
-// los puntos viajan hacia la portada nueva y esta se funde por debajo.
-// Nunca hay un salto: en cada instante la suma de capas es continua.
 private fun dotPresence(p: Float): Float =
     dotSmooth(swapRamp(p, 0.04f, 0.24f)) * (1f - dotSmooth(swapRamp(p, 0.66f, 0.97f)))
 
@@ -115,8 +112,6 @@ private fun DrawScope.drawSwap(pair: SwapPair, scatter: SwapScatter, progress: F
         val tone = (from.tone[i] + (to.tone[i] - from.tone[i]) * local).coerceIn(0f, 1f)
         val wave = 4f * local * (1f - local)
         val push = wave * cell * SwapScatterCells * scatter.mag[i]
-        // Al final cada punto crece hasta cubrir su celda con el color real de la portada nueva,
-        // así el mosaico ya "es" la imagen antes de que la foto real aparezca debajo.
         val base = maxRadius * sqrt(tone) * (1f + wave * 0.35f)
         val radius = base + (fullRadius - base).coerceAtLeast(0f) * fill * local
         if (radius < SwapMinRadius) continue
@@ -169,9 +164,6 @@ fun DotSwapArtwork(
     }
     val rows = if (cols > 0) (box.height.toFloat() / box.width * cols).roundToInt().coerceAtLeast(2) else 0
 
-    // Dos casillas de imagen que nunca cambian de modelo mientras se ven: la visible se queda
-    // quieta, la oculta carga la nueva y al terminar se intercambian los papeles.
-    // Así no hay recarga ni parpadeo cuando termina la animación.
     var urlA by remember { mutableStateOf(url) }
     var urlB by remember { mutableStateOf(url) }
     var frontIsA by remember { mutableStateOf(true) }
@@ -190,7 +182,6 @@ fun DotSwapArtwork(
         }
         if (frontIsA) urlB = url else urlA = url
         val size = box
-        // Todo se prepara ANTES de empezar a animar: la portada vieja sigue quieta mientras tanto.
         val warm = async {
             withTimeoutOrNull(SwapWarmTimeoutMs) {
                 SingletonImageLoader.get(context).execute(swapRequest(context, url, size))

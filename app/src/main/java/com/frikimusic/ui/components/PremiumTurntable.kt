@@ -49,30 +49,20 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/*
- * Escena del tocadiscos "premium". Todo se dibuja en un lienzo lógico de 450 x 600
- * y se escala al ancho disponible, así se ve igual en cualquier pantalla.
- */
-
 private const val SW = 450f
 private const val SH = 600f
-private val VC = Offset(300f, 300f)          // centro del vinilo
-private val PIVOT = Offset(392f, 90f)        // pivote del brazo
-private const val PLAY_DEG = 144.2f          // ángulo del brazo reproduciendo
-private const val REST_DEG = 181f            // ángulo del brazo en reposo (fuera del disco)
-private const val ARM_L = 228.3f             // largo del tubo
-private const val HS_OFFSET = -24f           // giro del portacápsula respecto al tubo
+private val VC = Offset(300f, 300f)
+private val PIVOT = Offset(392f, 90f)
+private const val PLAY_DEG = 144.2f
+private const val REST_DEG = 181f
+private const val ARM_L = 228.3f
+private const val HS_OFFSET = -24f
 private const val SPIN_DEG_PER_SEC = 70f
 
 private val LabelCyan = Color(0xFF46CDE0)
 private val LabelBlue = Color(0xFF4FB4E8)
 private val LabelIndigo = Color(0xFF6B72F0)
 
-// ---------------------------------------------------------------------------------------
-// Vinilo
-// ---------------------------------------------------------------------------------------
-
-/** Dibuja el disco completo (surcos, pistas, etiqueta con texto y フ) centrado en [VC] con radio 250. */
 internal fun DrawScope.drawRecordFace() {
     val c = VC
     drawCircle(
@@ -87,7 +77,6 @@ internal fun DrawScope.drawRecordFace() {
         center = c,
     )
 
-    // Surcos finos con variación determinista de brillo
     var i = 0
     var r = 112f
     while (r < 246f) {
@@ -96,7 +85,6 @@ internal fun DrawScope.drawRecordFace() {
         r += 1.35f
         i++
     }
-    // Separaciones entre pistas
     listOf(128f, 160f, 196f, 226f).forEach { g ->
         drawCircle(Color.Black.copy(alpha = 0.55f), radius = g, center = c, style = Stroke(width = 3.2f))
         drawCircle(Color.White.copy(alpha = 0.10f), radius = g + 2.2f, center = c, style = Stroke(width = 0.5f))
@@ -104,7 +92,6 @@ internal fun DrawScope.drawRecordFace() {
     drawCircle(Color.White.copy(alpha = 0.10f), radius = 249f, center = c, style = Stroke(width = 1f))
     drawCircle(Color(0xFF04050A), radius = 107f, center = c)
 
-    // Etiqueta
     drawCircle(
         brush = Brush.linearGradient(
             listOf(LabelCyan, LabelBlue, LabelIndigo),
@@ -132,7 +119,6 @@ internal fun DrawScope.drawRecordFace() {
     )
     drawCircle(Color.White.copy(alpha = 0.28f), radius = 34f, center = c, style = Stroke(width = 0.6f))
 
-    // Textos de la etiqueta
     drawIntoCanvas { canvas ->
         val nc = canvas.nativeCanvas
         val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -166,7 +152,6 @@ internal fun DrawScope.drawRecordFace() {
     drawCircle(Color.White.copy(alpha = 0.35f), radius = 9f, center = c, style = Stroke(width = 0.8f))
 }
 
-/** Disco girando en bucle. Útil como adorno en otras pantallas. */
 @Composable
 fun PremiumVinylDisc(modifier: Modifier = Modifier, spinSeconds: Int = 28) {
     val transition = rememberInfiniteTransition(label = "premiumVinylDisc")
@@ -182,10 +167,6 @@ fun PremiumVinylDisc(modifier: Modifier = Modifier, spinSeconds: Int = 28) {
         }
     }
 }
-
-// ---------------------------------------------------------------------------------------
-// Brazo
-// ---------------------------------------------------------------------------------------
 
 private fun tubeBrush(h: Float) = Brush.verticalGradient(
     0f to Color(0xFF6E7688),
@@ -276,10 +257,8 @@ private fun DrawScope.drawArmShadow(deg: Float, lift: Float) {
 
 private fun DrawScope.drawTonearm(deg: Float) {
     withTransform({ translate(PIVOT.x, PIVOT.y); rotate(deg, Offset.Zero) }) {
-        // Eje del contrapeso
         drawRoundRect(tubeBrush(3.2f), Offset(-72f, -3.2f), Size(74f, 6.4f), CornerRadius(3f))
 
-        // Contrapeso con moleteado
         drawRoundRect(
             Brush.verticalGradient(
                 0f to Color(0xFF3A4152),
@@ -303,7 +282,6 @@ private fun DrawScope.drawTonearm(deg: Float) {
         drawRoundRect(tubeBrush(12f), Offset(-65f, -12f), Size(4f, 24f), CornerRadius(2f))
         drawRoundRect(Color.White.copy(alpha = 0.10f), Offset(-62f, -14.5f), Size(34f, 4f), CornerRadius(2f))
 
-        // Tubo con estrechamiento y brillo
         val tube = Path().apply {
             moveTo(0f, -4.4f)
             lineTo(ARM_L - 6f, -3.1f)
@@ -320,21 +298,17 @@ private fun DrawScope.drawTonearm(deg: Float) {
             cap = StrokeCap.Round,
         )
 
-        // Anillos de sujeción
         listOf(58f to 5f, 124f to 3.4f).forEach { (px, w) ->
             drawRoundRect(Color(0xFF2A3040), Offset(px, -5.6f), Size(w, 11.2f), CornerRadius(1.6f))
             drawRoundRect(Color.White.copy(alpha = 0.22f), Offset(px, -5.6f), Size(w, 11.2f), CornerRadius(1.6f), style = Stroke(width = 0.6f))
         }
 
-        // Collar moleteado
         drawRoundRect(tubeBrush(6.4f), Offset(ARM_L - 8f, -6.4f), Size(10f, 12.8f), CornerRadius(2.2f))
         listOf(ARM_L - 5f, ARM_L - 2.5f, ARM_L).forEach { lx ->
             drawLine(Color.Black.copy(alpha = 0.35f), Offset(lx, -6.4f), Offset(lx, 6.4f), strokeWidth = 0.6f)
         }
 
-        // Portacápsula + cápsula
         withTransform({ translate(ARM_L, 0f); rotate(HS_OFFSET, Offset.Zero) }) {
-            // levanta-dedo
             val finger = Path().apply {
                 moveTo(14f, 6.5f)
                 cubicTo(14f, 15f, 10f, 22f, 3f, 25f)
@@ -342,7 +316,6 @@ private fun DrawScope.drawTonearm(deg: Float) {
             drawPath(finger, Color(0xFFC9D0E0), style = Stroke(width = 2.2f, cap = StrokeCap.Round))
             drawPath(finger, Color.White.copy(alpha = 0.35f), style = Stroke(width = 0.6f, cap = StrokeCap.Round))
 
-            // placa
             val plate = Path().apply {
                 moveTo(2f, -6.5f)
                 lineTo(40f, -10f)
@@ -359,7 +332,6 @@ private fun DrawScope.drawTonearm(deg: Float) {
             drawPath(plate, Color.White.copy(alpha = 0.18f), style = Stroke(width = 0.7f))
             drawRoundRect(Color.White.copy(alpha = 0.12f), Offset(6f, -4f), Size(26f, 1.2f), CornerRadius(0.6f))
 
-            // cuerpo de la cápsula
             drawRoundRect(Color(0xFF10131C), Offset(22f, -8.2f), Size(31f, 16.4f), CornerRadius(2.4f))
             drawRoundRect(Color.White.copy(alpha = 0.22f), Offset(22f, -8.2f), Size(31f, 16.4f), CornerRadius(2.4f), style = Stroke(width = 0.7f))
             drawRoundRect(
@@ -374,13 +346,11 @@ private fun DrawScope.drawTonearm(deg: Float) {
             )
             drawRoundRect(Color.White.copy(alpha = 0.30f), Offset(25f, -5.6f), Size(21f, 3.2f), CornerRadius(1.4f))
 
-            // pines de colores
             drawCircle(Color(0xFFE5484D), 1.25f, Offset(21f, -4.6f))
             drawCircle(Color(0xFFF2F4F8), 1.25f, Offset(21f, -1.55f))
             drawCircle(Color(0xFF3FBF72), 1.25f, Offset(21f, 1.55f))
             drawCircle(Color(0xFF4A7DFF), 1.25f, Offset(21f, 4.6f))
 
-            // aguja
             val needle = Path().apply {
                 moveTo(53f, -1.4f)
                 lineTo(57.5f, 0f)
@@ -448,15 +418,6 @@ private fun DrawScope.drawSheen(drift: Float, alpha: Float) {
     }
 }
 
-// ---------------------------------------------------------------------------------------
-// Escena completa
-// ---------------------------------------------------------------------------------------
-
-/**
- * Tocadiscos animado: el plato y el disco aparecen, el brazo desciende desde fuera del disco,
- * aterriza con un pequeño rebote (y una onda sobre los surcos) y el vinilo empieza a girar.
- * Después queda vivo: brillo que se desplaza y resplandor que respira.
- */
 @Composable
 fun PremiumTurntableScene(
     modifier: Modifier = Modifier,
@@ -507,7 +468,6 @@ fun PremiumTurntableScene(
     }
 
     Box(modifier.aspectRatio(SW / SH)) {
-        // 1) Resplandor, sombra y plato
         Canvas(Modifier.fillMaxSize()) {
             scale(size.width / SW, Offset.Zero) {
                 val e = enter.value
@@ -545,7 +505,6 @@ fun PremiumTurntableScene(
             }
         }
 
-        // 2) Disco (esta capa es la que gira)
         Canvas(
             Modifier
                 .fillMaxSize()
@@ -561,7 +520,6 @@ fun PremiumTurntableScene(
             scale(size.width / SW, Offset.Zero) { drawRecordFace() }
         }
 
-        // 3) Brillo fijo (no gira) + onda al aterrizar
         Canvas(Modifier.fillMaxSize()) {
             scale(size.width / SW, Offset.Zero) {
                 val e = enter.value
@@ -579,7 +537,6 @@ fun PremiumTurntableScene(
             }
         }
 
-        // 4) Base, brazo y tapa del pivote
         Canvas(
             Modifier
                 .fillMaxSize()

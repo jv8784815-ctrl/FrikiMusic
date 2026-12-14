@@ -8,7 +8,6 @@ data class Tally(
     var plays: Int = 0, var seconds: Long = 0, var firstAt: Long = Long.MAX_VALUE,
 )
 
-/** Resumen compacto de un mes. No se recorta, a diferencia del historial. */
 data class MonthLedger(
     val month: Int,
     var plays: Int = 0,
@@ -38,7 +37,6 @@ data class MonthLedger(
         if (name.isNotBlank()) artists.count(name.lowercase(), name)
     }
 
-    /** Suma solo segundos a una escucha que ya se contó (progreso en vivo): no cuenta otra reproducción. */
     fun addSeconds(e: PlayEvent, delta: Int, zone: ZoneId) {
         val at = Instant.ofEpochMilli(e.playedAtMillis).atZone(zone)
         val secs = delta.toLong()
@@ -88,7 +86,6 @@ private fun merge(maps: List<Map<String, Tally>>): List<Tally> {
     return out.values.sortedWith(ranking)
 }
 
-/** Mezcla todos los meses de un año. Devuelve null si no hay nada. */
 fun buildYear(year: Int, months: List<MonthLedger>): YearData? {
     if (months.sumOf { it.plays } == 0) return null
     val songs = merge(months.map { it.songs })
@@ -122,11 +119,8 @@ fun buildYear(year: Int, months: List<MonthLedger>): YearData? {
     )
 }
 
-/** Edad "adivinada" a partir del año de lanzamiento de tus canciones más escuchadas. */
 data class AgeGuess(val age: Int, val medianYear: Int, val birthYear: Int, val found: Int)
 
-/** Mediana (ponderada por reproducciones) del año de tus canciones; se asume que la música que más
- *  suena es la de cuando tenías ~17 años. Devuelve null si hay menos de 3 canciones con año conocido. */
 fun guessAge(songs: List<Tally>, years: Map<String, Int>, now: Int): AgeGuess? {
     val sample = songs.mapNotNull { s -> years[s.id]?.let { it to s.plays.coerceAtLeast(1) } }
     if (sample.size < 3) return null
@@ -142,7 +136,6 @@ fun guessAge(songs: List<Tally>, years: Map<String, Int>, now: Int): AgeGuess? {
     return AgeGuess(now - birth, median, birth, sample.size)
 }
 
-/** Título y frase graciosa según la edad adivinada. */
 fun ageText(a: AgeGuess): Pair<String, String> {
     val decade = a.medianYear / 10 * 10
     val line = when {
@@ -156,7 +149,6 @@ fun ageText(a: AgeGuess): Pair<String, String> {
     return line to why
 }
 
-/** "Estado sonoro": título y explicación según cómo escuchas. El primero que se cumple gana. */
 fun soundStatus(d: YearData): Pair<String, String> {
     val secs = d.seconds.coerceAtLeast(1L)
     val plays = d.plays.coerceAtLeast(1)

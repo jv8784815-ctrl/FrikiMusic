@@ -93,10 +93,6 @@ class YouTubeStreamExtractor @Inject constructor() {
     private fun indexForFraction(size: Int, fraction: Double): Int =
         (size * fraction).toInt().coerceIn(0, size - 1)
 
-    /**
-     * URL HLS (lista maestra .m3u8) de una transmisión en directo. Las transmisiones en vivo
-     * no tienen formatos de audio sueltos, solo este manifiesto. null si no es un directo.
-     */
     suspend fun getLiveStreamUrl(videoId: String): String? = withContext(Dispatchers.IO) {
         try {
             val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
@@ -111,7 +107,6 @@ class YouTubeStreamExtractor @Inject constructor() {
         }
     }
 
-    /** Datos básicos de un vídeo / directo a partir de su ID (para enlaces pegados en el buscador). */
     suspend fun getVideoAsSong(videoId: String): Song? = withContext(Dispatchers.IO) {
         try {
             val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")

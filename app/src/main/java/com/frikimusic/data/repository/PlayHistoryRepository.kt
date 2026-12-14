@@ -39,7 +39,6 @@ class PlayHistoryRepository @Inject constructor(
         }
     }
 
-    // Escucha en curso: se va sumando en vivo y se cierra con record().
     private class OpenSession(val songId: String, val playedAtMillis: Long, var credited: Int)
     private var open: OpenSession? = null
 
@@ -60,7 +59,6 @@ class PlayHistoryRepository @Inject constructor(
         pendingWrites.trySend(trimmed)
     }
 
-    /** Progreso en vivo: el reproductor lo llama cada pocos segundos con lo escuchado de la canción actual. */
     @Synchronized
     fun recordProgress(song: Song, listenedSeconds: Int) {
         if (listenedSeconds < MIN_LISTENED_SECONDS) return
@@ -75,7 +73,6 @@ class PlayHistoryRepository @Inject constructor(
         }
     }
 
-    /** Cierre de la escucha (cambio de canción, fin, parar): deja el total final. */
     @Synchronized
     fun record(song: Song, listenedSeconds: Int) {
         val session = open

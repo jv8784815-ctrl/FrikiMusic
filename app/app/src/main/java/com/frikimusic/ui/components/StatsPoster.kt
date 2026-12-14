@@ -48,10 +48,6 @@ private const val PosterRows = 28
 private val PosterDotArea = 224.dp
 private val PosterTicks = floatArrayOf(0.40f, 0.70f, 0.50f, 1.00f, 0.60f, 0.80f, 0.35f, 0.90f, 0.55f, 0.75f, 0.45f, 0.65f, 0.30f, 0.50f)
 
-/**
- * Marco común de las fichas para compartir: la portada convertida en puntos que se deshacen
- * hacia el negro, con el contenido editorial debajo. Pinta con Canvas, así la captura sale exacta.
- */
 @Composable
 internal fun StatsPosterFrame(
     accent: Color,
@@ -83,7 +79,6 @@ internal fun StatsPosterFrame(
             for (row in 0 until PosterRows) {
                 val y = (row + 0.5f) * cellY
                 val v = y / size.height
-                // Los puntos se apagan hacia abajo hasta fundirse con el negro de la ficha.
                 val fade = 1f - dotSmooth(((v - 0.50f) / 0.50f).coerceIn(0f, 1f))
                 if (fade <= 0.01f) continue
                 for (col in 0 until PosterCols) {
@@ -99,7 +94,6 @@ internal fun StatsPosterFrame(
                             Offset(x, y),
                         )
                     } else {
-                        // Sin portada: una trama de acento que se desvanece igual.
                         val wave = 0.5f + 0.5f * kotlin.math.sin((col * 0.55f) + (row * 0.35f))
                         drawCircle(accent.copy(alpha = fade * 0.9f), maxR * (0.25f + 0.55f * wave) * fade, Offset(x, y))
                     }

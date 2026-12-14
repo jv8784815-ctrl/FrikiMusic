@@ -61,7 +61,6 @@ class AlbumViewModel @Inject constructor(
                 } else {
                     musicRepository.getAlbumSongs(album.id)
                         .ifEmpty {
-                            // A veces la primera petición llega vacía (red o visitorData); se reintenta una vez.
                             kotlinx.coroutines.delay(900)
                             musicRepository.getAlbumSongs(album.id)
                         }

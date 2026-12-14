@@ -9,7 +9,6 @@ import java.io.DataInputStream
 import java.util.Locale
 import kotlin.math.abs
 
-/** Niveles de calidad que se muestran con las insignias: bronce, plata, oro y diamante (el máximo). */
 enum class QualityTier(val label: String) {
     BRONZE("Bronce"),
     SILVER("Plata"),
@@ -18,17 +17,14 @@ enum class QualityTier(val label: String) {
 }
 
 data class AudioQuality(
-    /** Códec en mayúsculas: FLAC, OPUS, MP3, AAC, WAV, ALAC, VORBIS… */
     val codec: String,
     val tier: QualityTier,
     val lossless: Boolean,
     val bitrateKbps: Int? = null,
     val sampleRateHz: Int? = null,
     val bitDepth: Int? = null,
-    /** El códec lo decodifica el motor de alta calidad (Rust). */
     val hq: Boolean = false,
 ) {
-    /** Ejemplo: "FLAC · 24 bit · 1411 kbps · 96 kHz" o "OPUS · 160 kbps · 48 kHz". */
     val detail: String
         get() = buildList {
             add(codec)
@@ -38,7 +34,6 @@ data class AudioQuality(
             if (hq) add("HQ")
         }.joinToString(" · ")
 
-    /** Versión corta para espacios reducidos: "OPUS · 160 kbps". */
     val compactDetail: String
         get() = if (lossless) {
             buildList {
@@ -55,13 +50,6 @@ data class AudioQuality(
         if (hz % 1000 == 0) "${hz / 1000} kHz" else String.format(Locale.getDefault(), "%.1f kHz", hz / 1000f)
 }
 
-/**
- * Reglas de las insignias:
- *  - Diamante: sin pérdida de alta resolución (24 bits o más de 48 kHz).
- *  - Oro: sin pérdida calidad CD (FLAC, ALAC o WAV de 16 bits).
- *  - Plata: con pérdida y buena tasa de bits (Opus desde 128 kbps, AAC y Vorbis desde 160, MP3 y otros desde 192).
- *  - Bronce: con pérdida y tasa baja.
- */
 object AudioQualityClassifier {
 
     private val LOSSLESS = setOf("FLAC", "ALAC", "WAV", "AIFF")
@@ -96,7 +84,6 @@ object AudioQualityClassifier {
                 "AAC", "VORBIS" -> 160
                 else -> 192
             }
-            // Sin tasa de bits conocida no se castiga la pista: se queda en plata.
             if (bitrateKbps == null || bitrateKbps >= threshold) QualityTier.SILVER else QualityTier.BRONZE
         }
         return AudioQuality(
@@ -109,10 +96,6 @@ object AudioQualityClassifier {
         )
     }
 
-    /**
-     * Lee frecuencia y bits por muestra del bloque STREAMINFO de un FLAC. Acepta el bloque suelto
-     * (34 bytes) o con la cabecera "fLaC" delante.
-     */
     fun flacInfo(data: ByteArray): Pair<Int, Int>? {
         val offset = when {
             data.size >= 42 && data[0] == 'f'.code.toByte() && data[1] == 'L'.code.toByte() -> 8
@@ -128,7 +111,6 @@ object AudioQualityClassifier {
     }
 }
 
-/** Analiza un archivo de audio del dispositivo para saber su códec y calidad. */
 object AudioQualityProbe {
 
     fun probe(context: Context, uri: Uri, displayName: String, sizeBytes: Long, durationMs: Long?): AudioQuality? {
@@ -186,7 +168,6 @@ object AudioQualityProbe {
             val input = DataInputStream(raw.buffered())
             val head = ByteArray(10)
             input.readFully(head)
-            // Algunos FLAC llevan una etiqueta ID3 delante del bloque "fLaC".
             if (head[0] == 'I'.code.toByte() && head[1] == 'D'.code.toByte() && head[2] == '3'.code.toByte()) {
                 val size = ((head[6].toInt() and 0x7F) shl 21) or ((head[7].toInt() and 0x7F) shl 14) or
                     ((head[8].toInt() and 0x7F) shl 7) or (head[9].toInt() and 0x7F)

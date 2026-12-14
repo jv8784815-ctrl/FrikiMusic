@@ -54,7 +54,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Paleta fija del nuevo look "premium" (azul noche + acento periwinkle/cian). */
 object Premium {
     val Ink = Color(0xFF04060B)
     val Navy = Color(0xFF070B17)
@@ -69,7 +68,6 @@ object Premium {
     val Danger = Color(0xFFFF5A6A)
 }
 
-/** Fondo azul noche con resplandores que "respiran" muy despacio. */
 @Composable
 fun PremiumBackdrop(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "premiumBackdrop")
@@ -107,7 +105,6 @@ fun PremiumBackdrop(modifier: Modifier = Modifier) {
     }
 }
 
-/** Aparece con fade + subida suave; úsalo para escalonar la entrada de los elementos. */
 @Composable
 fun Modifier.revealIn(visible: Boolean, delayMillis: Int = 0, offsetY: Dp = 18.dp): Modifier {
     val progress by animateFloatAsState(
@@ -209,7 +206,6 @@ fun PremiumStepDots(current: Int, total: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** Botón principal: píldora blanca con brillo, flecha en círculo oscuro y resplandor azul. */
 @Composable
 fun PremiumCta(
     text: String,
@@ -292,7 +288,6 @@ fun PremiumCta(
     }
 }
 
-/** Versión compacta del botón (para barras inferiores y hojas). */
 @Composable
 fun PremiumPillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
@@ -326,7 +321,6 @@ fun PremiumPillButton(text: String, onClick: () -> Unit, modifier: Modifier = Mo
     }
 }
 
-/** Píldora de servicio con punto de color que late suavemente. */
 @Composable
 fun PremiumServiceChip(label: String, dot: Color, index: Int, modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "chipDot")
