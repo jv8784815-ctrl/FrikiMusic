@@ -1,0 +1,194 @@
+package com.frikimusic.player.rust
+
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.AuxEffectInfo
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.audio.AudioSink
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+@UnstableApi
+class RustAudioSink : AudioSink {
+
+    @Volatile private var handle: Long = 0L
+    private var listener: AudioSink.Listener? = null
+    private var inputFormat: Format? = null
+    private var encoding: Int = C.ENCODING_PCM_FLOAT
+    private var volume: Float = 1f
+    @Volatile private var boostDb: Float = 0f
+    private var attributes: AudioAttributes = AudioAttributes.DEFAULT
+    private var directScratch: ByteBuffer? = null
+
+    private fun ensureHandle(): Long {
+        var h = handle
+        if (h == 0L) {
+            val usage = attributes.usage.takeIf { it != C.USAGE_UNKNOWN } ?: C.USAGE_MEDIA
+            h = RustAudioNative.engineCreate(usage, attributes.contentType)
+            handle = h
+            if (h != 0L) {
+                RustAudioNative.engineSetVolume(h, volume)
+                RustAudioNative.engineSetBoostDb(h, boostDb)
+            }
+        }
+        return h
+    }
+
+    fun setBoostDb(db: Float) {
+        boostDb = db.coerceIn(0f, 12f)
+        val h = handle
+        if (h != 0L) RustAudioNative.engineSetBoostDb(h, boostDb)
+    }
+
+    fun outputInfo(): String? = handle.takeIf { it != 0L }?.let { RustAudioNative.engineInfo(it) }
+
+    override fun setListener(listener: AudioSink.Listener) {
+        this.listener = listener
+    }
+
+    override fun supportsFormat(format: Format): Boolean = getFormatSupport(format) != AudioSink.SINK_FORMAT_UNSUPPORTED
+
+    override fun getFormatSupport(format: Format): Int {
+        if (!RustAudioNative.isAvailable) return AudioSink.SINK_FORMAT_UNSUPPORTED
+        if (!MimeTypes.AUDIO_RAW.equals(format.sampleMimeType)) return AudioSink.SINK_FORMAT_UNSUPPORTED
+        val okEncoding = format.pcmEncoding == C.ENCODING_PCM_16BIT || format.pcmEncoding == C.ENCODING_PCM_FLOAT
+        val okChannels = format.channelCount in 1..8
+        return if (okEncoding && okChannels) AudioSink.SINK_FORMAT_SUPPORTED_DIRECTLY
+        else AudioSink.SINK_FORMAT_UNSUPPORTED
+    }
+
+    override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
+        val h = handle
+        if (h == 0L) return AudioSink.CURRENT_POSITION_NOT_SET
+        return RustAudioNative.enginePositionUs(h)
+    }
+
+    override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
+        val h = ensureHandle()
+        if (h == 0L) throw AudioSink.ConfigurationException("No se pudo crear el motor de audio Rust", inputFormat)
+        if (getFormatSupport(inputFormat) == AudioSink.SINK_FORMAT_UNSUPPORTED) {
+            throw AudioSink.ConfigurationException("Formato PCM no soportado: $inputFormat", inputFormat)
+        }
+        encoding = inputFormat.pcmEncoding
+        this.inputFormat = inputFormat
+        val delay = inputFormat.encoderDelay.coerceAtLeast(0)
+        val padding = inputFormat.encoderPadding.coerceAtLeast(0)
+        val ok = RustAudioNative.engineConfigure(h, inputFormat.sampleRate, inputFormat.channelCount, delay, padding)
+        if (!ok) {
+            throw AudioSink.ConfigurationException(
+                "No se pudo abrir la salida de audio: ${RustAudioNative.engineLastError(h)}",
+                inputFormat,
+            )
+        }
+    }
+
+    override fun play() {
+        val h = handle
+        if (h != 0L) RustAudioNative.enginePlay(h)
+    }
+
+    override fun pause() {
+        val h = handle
+        if (h != 0L) RustAudioNative.enginePause(h)
+    }
+
+    override fun handleDiscontinuity() {
+        val h = handle
+        if (h != 0L) RustAudioNative.engineDiscontinuity(h)
+    }
+
+    override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
+        val h = handle
+        if (h == 0L) return true
+        val remaining = buffer.remaining()
+        if (remaining == 0) return true
+
+        val source: ByteBuffer
+        val offset: Int
+        if (buffer.isDirect) {
+            source = buffer
+            offset = buffer.position()
+        } else {
+            var scratch = directScratch
+            if (scratch == null || scratch.capacity() < remaining) {
+                scratch = ByteBuffer.allocateDirect(remaining).order(ByteOrder.nativeOrder())
+                directScratch = scratch
+            }
+            scratch!!.clear()
+            scratch.put(buffer.duplicate())
+            source = scratch
+            offset = 0
+        }
+        val consumed = RustAudioNative.engineWrite(h, source, offset, remaining, encoding, presentationTimeUs)
+        if (consumed < 0) {
+            throw AudioSink.WriteException(consumed, inputFormat ?: Format.Builder().build(), false)
+        }
+        if (consumed == 0) return false
+        buffer.position(buffer.position() + consumed)
+        return true
+    }
+
+    override fun playToEndOfStream() {
+        val h = handle
+        if (h != 0L) RustAudioNative.engineFinish(h)
+    }
+
+    override fun isEnded(): Boolean {
+        val h = handle
+        return h == 0L || RustAudioNative.engineIsEnded(h)
+    }
+
+    override fun hasPendingData(): Boolean {
+        val h = handle
+        return h != 0L && RustAudioNative.engineHasPendingData(h)
+    }
+
+    override fun setPlaybackParameters(playbackParameters: PlaybackParameters) {}
+
+    override fun getPlaybackParameters(): PlaybackParameters = PlaybackParameters.DEFAULT
+
+    override fun setSkipSilenceEnabled(skipSilenceEnabled: Boolean) {}
+
+    override fun getSkipSilenceEnabled(): Boolean = false
+
+    override fun setAudioAttributes(audioAttributes: AudioAttributes) {
+        attributes = audioAttributes
+    }
+
+    override fun getAudioAttributes(): AudioAttributes = attributes
+
+    override fun setAudioSessionId(audioSessionId: Int) {}
+
+    override fun setAuxEffectInfo(auxEffectInfo: AuxEffectInfo) {}
+
+    override fun enableTunnelingV21() {}
+
+    override fun disableTunneling() {}
+
+    override fun setVolume(volume: Float) {
+        this.volume = volume
+        val h = handle
+        if (h != 0L) RustAudioNative.engineSetVolume(h, volume)
+    }
+
+    override fun flush() {
+        val h = handle
+        if (h != 0L) RustAudioNative.engineFlush(h)
+    }
+
+    override fun reset() {
+        val h = handle
+        if (h != 0L) RustAudioNative.engineReset(h)
+        inputFormat = null
+    }
+
+    override fun release() {
+        val h = handle
+        handle = 0
+        if (h != 0L) RustAudioNative.engineRelease(h)
+        directScratch = null
+    }
+}

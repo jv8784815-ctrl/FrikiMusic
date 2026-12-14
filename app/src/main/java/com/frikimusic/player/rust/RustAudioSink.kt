@@ -23,15 +23,6 @@ class RustAudioSink : AudioSink {
     private var attributes: AudioAttributes = AudioAttributes.DEFAULT
     private var directScratch: ByteBuffer? = null
 
-<<<<<<< HEAD
-    private val karaoke = VocalRemoverDsp()
-    private var karaokeScratch: ByteBuffer? = null
-    private var karaokePending = false
-    private var karaokePos = 0
-    private var karaokeLen = 0
-
-=======
->>>>>>> c9b4004 (Actualización general de FrikiMusic)
     private fun ensureHandle(): Long {
         var h = handle
         if (h == 0L) {
@@ -140,34 +131,6 @@ class RustAudioSink : AudioSink {
         return true
     }
 
-<<<<<<< HEAD
-    private fun handleKaraokeBuffer(h: Long, buffer: ByteBuffer, presentationTimeUs: Long, remaining: Int): Boolean {
-        if (!karaokePending) {
-            var scratch = karaokeScratch
-            if (scratch == null || scratch.capacity() < remaining) {
-                scratch = ByteBuffer.allocateDirect(remaining).order(ByteOrder.nativeOrder())
-                karaokeScratch = scratch
-            }
-            karaoke.process(buffer, buffer.position(), scratch!!, 0, remaining, encoding == C.ENCODING_PCM_FLOAT)
-            karaokePos = 0
-            karaokeLen = remaining
-            karaokePending = true
-        }
-        val out = karaokeScratch ?: return true
-        val consumed = RustAudioNative.engineWrite(h, out, karaokePos, karaokeLen - karaokePos, encoding, presentationTimeUs)
-        if (consumed < 0) {
-            karaokePending = false
-            throw AudioSink.WriteException(consumed, inputFormat ?: Format.Builder().build(), false)
-        }
-        karaokePos += consumed
-        if (karaokePos < karaokeLen) return false
-        buffer.position(buffer.position() + karaokeLen)
-        karaokePending = false
-        return true
-    }
-
-=======
->>>>>>> c9b4004 (Actualización general de FrikiMusic)
     override fun playToEndOfStream() {
         val h = handle
         if (h != 0L) RustAudioNative.engineFinish(h)
