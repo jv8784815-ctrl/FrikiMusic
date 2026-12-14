@@ -1,3 +1,11 @@
+/*
+ * FrikiMusic (2026)
+ * © Josexo — github.com/jv8784815-ctrl
+ * GPL-3.0 License | Contributors: see git history
+ * Keep this notice intact (GPL-3.0, sections 4 and 5).
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+
 package com.frikimusic.ytengine.innertube
 
 import io.ktor.client.HttpClient
@@ -96,20 +104,4 @@ object NetworkConfig {
           connectTimeout = CONNECT_TIMEOUT_SECONDS * 1000,
           readTimeout = READ_TIMEOUT_SECONDS * 1000,
           requestTimeout = REQUEST_TIMEOUT_MILLIS
-        )
-    }
-  }
-
-  enum class NetworkQuality {
-    EXCELLENT,
-    GOOD,
-    POOR,
-    UNKNOWN
-  }
-
-  data class TimeoutConfig(
-    val connectTimeout: Long,
-    val readTimeout: Long,
-    val requestTimeout: Long
-  )
-}
+   

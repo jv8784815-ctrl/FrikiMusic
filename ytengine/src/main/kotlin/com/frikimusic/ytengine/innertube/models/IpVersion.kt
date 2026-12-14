@@ -1,7 +1,4 @@
-package com.frikimusic.ytengine.innertube.models
-
-enum class IpVersion {
-  AUTO,
-  IPV4,
-  IPV6
-}
+/*
+ * FrikiMusic (2026)
+ * © Josexo — github.com/jv8784815-ctrl
+ * GPL-3.0 License | Contributo

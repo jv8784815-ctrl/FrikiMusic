@@ -1,3 +1,11 @@
+/*
+ * FrikiMusic (2026)
+ * © Josexo — github.com/jv8784815-ctrl
+ * GPL-3.0 License | Contributors: see git history
+ * Keep this notice intact (GPL-3.0, sections 4 and 5).
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.serialization)
@@ -36,14 +44,4 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.json)
-    implementation(libs.ktor.client.encoding)
-
-     
-     
-     
-    implementation(libs.newpipe.extractor) {
-        exclude(group = "com.google.protobuf", module = "protobuf-java")
-    }
-
-    implementation(libs.okhttp)
-}
+    

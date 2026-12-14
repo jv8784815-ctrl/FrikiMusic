@@ -1,3 +1,11 @@
+/*
+ * FrikiMusic (2026)
+ * © Josexo — github.com/jv8784815-ctrl
+ * GPL-3.0 License | Contributors: see git history
+ * Keep this notice intact (GPL-3.0, sections 4 and 5).
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+
 package com.frikimusic.ytengine.innertube.models
 
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -47,16 +55,4 @@ data class SectionListRenderer(
     val musicResponsiveHeaderRenderer: MusicResponsiveHeaderRenderer?,
     val musicEditablePlaylistDetailHeaderRenderer: MusicEditablePlaylistDetailHeaderRenderer?,
     val gridRenderer: GridRenderer?,
-    val itemSectionRenderer: ItemSectionRenderer?,
-  )
-}
-
-@Serializable
-data class ItemSectionRenderer(
-  val contents: List<Content>?,
-) {
-  @Serializable
-  data class Content(
-    val musicResponsiveListItemRenderer: MusicResponsiveListItemRenderer?,
-  )
-}
+    val itemSectionRenderer: ItemSectio

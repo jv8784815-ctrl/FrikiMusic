@@ -1,6 +1,5 @@
-package com.frikimusic.ytengine.innertube
-
-object YouTubeConstants {
-  const val DEFAULT_TOP_RESULT = "Top result"
-  const val DEFAULT_OTHER_RESULTS = "Other"
-}
+/*
+ * FrikiMusic (2026)
+ * © Josexo — github.com/jv8784815-ctrl
+ * GPL-3.0 License | Contributors: see git history
+ * Keep this notice intact (GPL-3.0, sectio

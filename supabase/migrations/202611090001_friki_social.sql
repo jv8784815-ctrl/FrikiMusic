@@ -1,3 +1,11 @@
+/*
+ * FrikiMusic (2026)
+ * © Josexo — github.com/jv8784815-ctrl
+ * GPL-3.0 License | Contributors: see git history
+ * Keep this notice intact (GPL-3.0, sections 4 and 5).
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+
 create table if not exists public.friki_auth_handles (
     user_id uuid primary key references auth.users(id) on delete cascade,
     handle text not null unique,

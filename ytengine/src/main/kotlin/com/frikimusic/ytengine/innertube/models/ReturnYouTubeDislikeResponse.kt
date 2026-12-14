@@ -1,14 +1,14 @@
+/*
+ * FrikiMusic (2026)
+ * © Josexo — github.com/jv8784815-ctrl
+ * GPL-3.0 License | Contributors: see git history
+ * Keep this notice intact (GPL-3.0, sections 4 and 5).
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+
 package com.frikimusic.ytengine.innertube.models
 
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class ReturnYouTubeDislikeResponse(
-  val id: String? = null,
-  val dateCreated: String? = null,
-  val likes: Int? = null,
-  val dislikes: Int? = null,
-  val rating: Double? = null,
-  val viewCount: Int? = null,
-  val deleted: Boolean? = null,
-)
+data class ReturnYouTubeDislike

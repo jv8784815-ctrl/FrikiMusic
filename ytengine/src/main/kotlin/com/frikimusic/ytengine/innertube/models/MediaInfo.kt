@@ -1,3 +1,11 @@
+/*
+ * FrikiMusic (2026)
+ * © Josexo — github.com/jv8784815-ctrl
+ * GPL-3.0 License | Contributors: see git history
+ * Keep this notice intact (GPL-3.0, sections 4 and 5).
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+
 package com.frikimusic.ytengine.innertube.models
 
 data class MediaInfo(
@@ -5,11 +13,4 @@ data class MediaInfo(
   val title: String? = null,
   val author: String? = null,
   val authorId: String? = null,
-  val authorThumbnail: String? = null,
-  val description: String? = null,
-  val uploadDate: String? = null,
-  val subscribers: String? = null,
-  val viewCount: Int? = null,
-  val like: Int? = null,
-  val dislike: Int? = null,
-)
+  val au
