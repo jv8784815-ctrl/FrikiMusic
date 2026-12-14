@@ -8,8 +8,6 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
-import com.frikimusic.player.karaoke.KaraokeMode
-import com.frikimusic.player.karaoke.VocalRemoverDsp
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -25,12 +23,15 @@ class RustAudioSink : AudioSink {
     private var attributes: AudioAttributes = AudioAttributes.DEFAULT
     private var directScratch: ByteBuffer? = null
 
+<<<<<<< HEAD
     private val karaoke = VocalRemoverDsp()
     private var karaokeScratch: ByteBuffer? = null
     private var karaokePending = false
     private var karaokePos = 0
     private var karaokeLen = 0
 
+=======
+>>>>>>> c9b4004 (Actualización general de FrikiMusic)
     private fun ensureHandle(): Long {
         var h = handle
         if (h == 0L) {
@@ -82,9 +83,6 @@ class RustAudioSink : AudioSink {
         }
         encoding = inputFormat.pcmEncoding
         this.inputFormat = inputFormat
-        KaraokeMode.reportChannels(inputFormat.channelCount)
-        karaoke.configure(inputFormat.sampleRate)
-        karaokePending = false
         val delay = inputFormat.encoderDelay.coerceAtLeast(0)
         val padding = inputFormat.encoderPadding.coerceAtLeast(0)
         val ok = RustAudioNative.engineConfigure(h, inputFormat.sampleRate, inputFormat.channelCount, delay, padding)
@@ -117,10 +115,6 @@ class RustAudioSink : AudioSink {
         val remaining = buffer.remaining()
         if (remaining == 0) return true
 
-        if (karaokePending || (inputFormat?.channelCount == 2 && !karaoke.isIdle())) {
-            return handleKaraokeBuffer(h, buffer, presentationTimeUs, remaining)
-        }
-
         val source: ByteBuffer
         val offset: Int
         if (buffer.isDirect) {
@@ -146,6 +140,7 @@ class RustAudioSink : AudioSink {
         return true
     }
 
+<<<<<<< HEAD
     private fun handleKaraokeBuffer(h: Long, buffer: ByteBuffer, presentationTimeUs: Long, remaining: Int): Boolean {
         if (!karaokePending) {
             var scratch = karaokeScratch
@@ -171,6 +166,8 @@ class RustAudioSink : AudioSink {
         return true
     }
 
+=======
+>>>>>>> c9b4004 (Actualización general de FrikiMusic)
     override fun playToEndOfStream() {
         val h = handle
         if (h != 0L) RustAudioNative.engineFinish(h)
@@ -215,8 +212,6 @@ class RustAudioSink : AudioSink {
     }
 
     override fun flush() {
-        karaokePending = false
-        karaoke.reset()
         val h = handle
         if (h != 0L) RustAudioNative.engineFlush(h)
     }
@@ -225,7 +220,6 @@ class RustAudioSink : AudioSink {
         val h = handle
         if (h != 0L) RustAudioNative.engineReset(h)
         inputFormat = null
-        karaokePending = false
     }
 
     override fun release() {
@@ -233,7 +227,5 @@ class RustAudioSink : AudioSink {
         handle = 0
         if (h != 0L) RustAudioNative.engineRelease(h)
         directScratch = null
-        karaokeScratch = null
-        karaokePending = false
     }
 }

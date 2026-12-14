@@ -89,7 +89,6 @@
 <li>Synced lyrics</li>
 <li>Translation under the original</li>
 <li>Several sortable providers</li>
-<li>Karaoke mode</li>
 <li>Shareable cards</li>
 </ul>
 </td>

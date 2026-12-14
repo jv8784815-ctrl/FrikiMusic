@@ -1142,8 +1142,6 @@ private fun PlayerScreenContent(
             com.frikimusic.ui.theme.PlayerDesign.EXPRESIVO,
         )
         val usesDirectButtons = !isLandscape && appearanceSettings.playerDesign in alternateDesignsWithDirectButtons
-        val karaokeActive by com.frikimusic.player.karaoke.KaraokeMode.enabled.collectAsStateWithLifecycle()
-        val karaokeAvailable by com.frikimusic.player.karaoke.KaraokeMode.available.collectAsStateWithLifecycle()
         ModalBottomSheet(onDismissRequest = { showPlayerOptions = false }) {
             PlayerOptionsSheet(
                 song = displaySong,
@@ -1153,9 +1151,6 @@ private fun PlayerScreenContent(
                     showPlayerOptions = false
                     showTechInfo = true
                 },
-                karaokeActive = karaokeActive,
-                karaokeAvailable = karaokeAvailable,
-                onKaraoke = { com.frikimusic.player.karaoke.KaraokeMode.toggle() },
                 hideShare = usesDirectButtons,
                 hideTimer = usesDirectButtons,
                 hideLyrics = usesDirectButtons,
@@ -2611,9 +2606,6 @@ private fun PlayerOptionsSheet(
     hideTimer: Boolean = false,
     hideLyrics: Boolean = false,
     hideQueue: Boolean = false,
-    karaokeActive: Boolean = false,
-    karaokeAvailable: Boolean = true,
-    onKaraoke: () -> Unit = {},
     onShare: () -> Unit,
     onArtist: () -> Unit,
     onSleepTimer: () -> Unit,
@@ -2712,20 +2704,6 @@ private fun PlayerOptionsSheet(
                     subtitle = audioQuality?.detail ?: "Códec, bitrate, formato y más",
                     accentColor = accentColor,
                     onClick = onTechInfo
-                )
-                HorizontalDivider(modifier = Modifier.padding(start = 70.dp, end = 18.dp), color = colors.outlineVariant.copy(alpha = 0.4f))
-                PlayerOptionRow(
-                    icon = if (karaokeActive) Icons.Default.MicOff else Icons.Default.Mic,
-                    title = if (karaokeActive) "Karaoke activado" else "Modo karaoke",
-                    subtitle = when {
-                        !karaokeAvailable -> "Solo disponible en estéreo"
-                        karaokeActive -> "Cancelación central fuerte; puede atenuar bajo y bombo"
-                        else -> "Quita la voz del cantante"
-                    },
-                    accentColor = accentColor,
-                    enabled = karaokeAvailable,
-                    active = karaokeActive && karaokeAvailable,
-                    onClick = onKaraoke
                 )
                 HorizontalDivider(modifier = Modifier.padding(start = 70.dp, end = 18.dp), color = colors.outlineVariant.copy(alpha = 0.4f))
                 PlayerOptionRow(

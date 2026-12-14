@@ -418,7 +418,7 @@ class MusicPlayer @Inject constructor(
         } else {
             crossfadeRustFactory = rust
         }
-        val builder = ExoPlayer.Builder(appContext, rust ?: com.frikimusic.player.karaoke.KaraokeRenderersFactory(appContext))
+        val builder = ExoPlayer.Builder(appContext, rust ?: androidx.media3.exoplayer.DefaultRenderersFactory(appContext))
         return builder.setMediaSourceFactory(mediaSourceFactory).build()
     }
 

@@ -89,7 +89,6 @@
 <li>Letras sincronizadas</li>
 <li>Traducción bajo la original</li>
 <li>Varios proveedores ordenables</li>
-<li>Modo karaoke</li>
 <li>Tarjetas para compartir</li>
 </ul>
 </td>
