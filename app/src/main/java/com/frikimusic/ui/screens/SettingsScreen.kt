@@ -2669,7 +2669,7 @@ private fun PlayerDesign.label(): String = when (this) {
     PlayerDesign.PORTADA_COMPLETA -> "Portada completa"
     PlayerDesign.EXPRESIVO -> "Expresivo"
     PlayerDesign.SPOTIFY -> "Spotify"
-    PlayerDesign.INDEFINIDO -> "Indefinido"
+    PlayerDesign.INDEFINIDO -> "Take Your Beat"
     PlayerDesign.ANIME -> "Anime"
     else -> "Clásico"
 }
